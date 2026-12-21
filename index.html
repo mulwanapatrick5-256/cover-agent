@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cover Agent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a4d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1f2420;--mut:#6a706b;--ac:#1f7a4d;--acx:#fff;--bd:#dcdad2;--warn:#b4531a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#151815;--card:#1f241f;--tx:#eceee9;--mut:#9aa19b;--ac:#4cc58a;--acx:#0d1a12;--bd:#343b34;--warn:#e8985f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,Roboto,sans-serif;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:15px}
+.tabs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px}.row>*{flex:1}.wf{display:flex;gap:6px}
+.mic{width:44px;flex:none;border:1px solid var(--bd);background:var(--card);border-radius:8px;font-size:18px}.mic.live{background:var(--ac)}
+.chk{display:flex;flex-wrap:wrap;gap:6px}
+.chk label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;border:1px solid var(--bd);border-radius:999px;padding:6px 10px;width:auto}
+.chk input,.cons input{width:auto}
+.cons{display:flex;gap:8px;align-items:flex-start;font-weight:400;border:1px solid var(--ac);border-radius:10px;padding:10px;margin-top:14px}
+.btn{width:100%;padding:14px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font-size:16px;font-weight:700;margin-top:12px}
+.btn.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}.btn:disabled{opacity:.5}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--bd)}
+.pending{color:var(--warn)}.approved{color:var(--ac)}.declined{color:var(--mut)}
+.plan{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}.plan.top{border-color:var(--ac)}
+.note{font-size:12px;color:var(--mut)}.err{color:var(--warn);font-size:14px;margin-top:8px}
+ul{padding-left:18px;margin:6px 0}.hide{display:none}.src a{color:var(--ac)}
+</style>
+</head>
+<body>
+<h1>Cover Agent</h1>
+<div class="sub" id="who">Informal sector insurance pilot</div>
+
+<div id="auth" class="card hide">
+  <b>Sign in</b>
+  <label>Email</label><input id="em" type="email" autocomplete="email">
+  <label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password">
+  <button class="btn" id="login">Sign in</button>
+  <button class="btn alt" id="signup">Create account</button>
+  <div class="err" id="aerr"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="tabs"><button id="t1" class="on">Interview</button><button id="t2">Cases</button></div>
+
+  <div id="v1">
+    <div class="card">
+      <label>Name</label><div class="wf"><input id="name"><button class="mic" data-t="name" type="button">🎤</button></div>
+      <label>Phone (MoMo number)</label><input id="phone" inputmode="tel">
+      <label>Type of work</label>
+      <select id="biz"><option>Market vendor</option><option>Boda boda rider</option><option>Border trader</option><option>Salon / barber</option><option>Food seller</option><option>Small shop owner</option><option>Farmer / produce seller</option><option>Other</option></select>
+      <label>Where do you work?</label><div class="wf"><input id="loc"><button class="mic" data-t="loc" type="button">🎤</button></div>
+      <div class="row"><div><label>Years working</label><input id="yrs" inputmode="numeric"></div><div><label>Dependents</label><input id="dep" inputmode="numeric"></div></div>
+      <label>Usual income (UGX)</label>
+      <div class="row"><input id="inc" inputmode="numeric"><select id="incf"><option value="day">per day</option><option value="week">per week</option><option value="month">per month</option></select></div>
+      <label>How steady is it?</label>
+      <select id="steady"><option>Very steady</option><option>Some good days, some bad</option><option>Very up and down</option><option>Seasonal</option></select>
+      <label>Biggest worries</label><div class="chk" id="risks"></div>
+      <label>Existing insurance or savings group</label>
+      <select id="have"><option>None</option><option>Savings group (SACCO / village)</option><option>Some insurance</option></select>
+      <label>Mobile money</label>
+      <select id="momo"><option>MTN MoMo</option><option>Airtel Money</option><option>Both</option><option>None</option></select>
+      <div class="row"><div><label>Can pay (UGX)</label><input id="pay" inputmode="numeric"></div><div><label>How often</label><select id="payf"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div></div>
+      <label>Interviewer notes</label><div class="wf"><textarea id="notes" rows="3"></textarea><button class="mic" data-t="notes" type="button">🎤</button></div>
+      <label class="cons"><input type="checkbox" id="consent"><span>I read this out to the customer: <i>"We are collecting your name, phone, work and income details to suggest an insurance plan. An underwriter will see them. You may refuse or ask us to delete them."</i> The customer said <b>yes</b>.</span></label>
+      <button class="btn" id="go">Get plan options</button>
+      <div class="err" id="err"></div>
+    </div>
+    <div id="res" class="card hide"></div>
+  </div>
+
+  <div id="v2" class="hide"><div id="list"><div class="note">No cases yet.</div></div></div>
+  <button class="btn alt" id="out">Sign out</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"UGX "+Number(n||0).toLocaleString();
+let role="interviewer",cur=null,cases=[];
+$("risks").innerHTML=["Fire","Theft","Sickness","Accident","Stock loss","Bad weather","Death in family"].map(r=>'<label><input type="checkbox" value="'+r+'">'+r+'</label>').join("");
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};
+function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);$("t1").classList.toggle("on",n===1);$("t2").classList.toggle("on",n===2)}
+
+async function start(){
+  const {data:{session}}=await SB.auth.getSession();
+  if(!session){$("auth").classList.remove("hide");$("app").classList.add("hide");return}
+  $("auth").classList.add("hide");$("app").classList.remove("hide");
+  const {data:p}=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+  role=(p&&p.role)||"interviewer";
+  $("who").textContent=session.user.email+" · "+role;
+  loadCases();
+}
+async function doAuth(signup){
+  $("aerr").textContent="";
+  const email=$("em").value.trim(),password=$("pw").value;
+  const {error}=signup?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
+  if(error){$("aerr").textContent=error.message;return}
+  start();
+}
+$("login").onclick=()=>doAuth(false);$("signup").onclick=()=>doAuth(true);
+$("out").onclick=async()=>{await SB.auth.signOut();location.reload()};
+
+function profile(){return {name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()}}
+function stats(){return {pilotCases:cases.length,approved:cases.filter(c=>c.status==="approved").length,declined:cases.filter(c=>c.status==="declined").length}}
+
+$("go").onclick=async()=>{
+  const p=profile();$("err").textContent="";
+  if(!p.name||!p.income||!p.canPay){$("err").textContent="Fill name, income and what they can pay.";return}
+  if(!$("consent").checked){$("err").textContent="Consent must be read out and agreed first.";return}
+  $("go").disabled=true;$("go").textContent="Thinking…";
+  try{
+    const {data,error}=await SB.functions.invoke("recommend-",{body:{profile:p,stats:stats()}});
+    if(error||!data||!data.result)throw new Error((data&&data.error)||(error&&error.message)||"No answer");
+    cur={profile:p,rec:data.result};show(cur.rec);
+  }catch(e){$("err").textContent="Could not get plans: "+e.message}
+  finally{$("go").disabled=false;$("go").textContent="Get plan options"}
+};
+
+function plansHtml(r,approve,id){return (r.plans||[]).map((x,i)=>'<div class="plan'+(i===0?' top':'')+'"><b>'+esc(x.name)+'</b> <span class="pill">lapse risk: '+esc(x.lapse_risk)+'</span><br>'+esc(x.product)+'<br>Cover '+money(x.cover_ugx)+' · Premium '+money(x.premium_ugx)+' / '+esc(x.frequency)+' · about '+money(x.annual_cost_ugx)+' a year<div class="note">'+esc(x.fit)+' Trade-off: '+esc(x.tradeoff)+'</div>'+(approve?'<button class="btn" data-a="approved" data-i="'+i+'" data-id="'+esc(id)+'">Approve this plan</button>':'')+'</div>').join("")}
+function outlookHtml(r){const o=r.outlook||{};return '<b>Market outlook</b><p class="note"><b>Inflation:</b> '+esc(o.inflation)+'<br><b>Economy:</b> '+esc(o.economy)+'<br><b>Pricing impact:</b> '+esc(o.pricing_note)+'<br><b>Retention assumption:</b> '+esc(o.retention_assumption)+'</p><div class="note">Outlook is from general knowledge, not live data. Verify before pricing.</div>'}
+
+function show(r){
+  const el=$("res");el.classList.remove("hide");
+  el.innerHTML='<div class="note">Plan options for the underwriter</div><p>'+esc(r.summary)+'</p>'+plansHtml(r,false)+outlookHtml(r)
+   +((r.flags&&r.flags.length)?'<b>Flags</b><ul>'+r.flags.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'')
+   +'<p><b>Say to customer:</b> '+esc(r.customer_message)+'</p><div class="note">Illustrative pricing. Not a policy until the underwriter approves.</div>'
+   +'<button class="btn" id="send">Send to underwriter</button><button class="btn alt" id="again">New interview</button><div class="err" id="serr"></div>';
+  $("send").onclick=send;$("again").onclick=()=>location.reload();el.scrollIntoView({behavior:"smooth"});
+}
+async function send(){
+  const {error}=await SB.from("cases").insert({consent:true,profile:cur.profile,rec:cur.rec});
+  if(error){$("serr").textContent="Could not save: "+error.message;return}
+  $("send").disabled=true;$("send").textContent="Sent ✓ waiting for approval";loadCases();
+}
+async function loadCases(){
+  const {data,error}=await SB.from("cases").select("*").order("created_at",{ascending:false});
+  if(error)return;cases=data||[];
+  $("t2").textContent="Cases ("+cases.filter(c=>c.status==="pending").length+" pending)";
+  if(!cases.length){$("list").innerHTML='<div class="note">No cases yet.</div>';return}
+  const uw=role==="underwriter";
+  $("list").innerHTML=cases.map(c=>{const p=c.profile,r=c.rec||{};
+    return '<div class="card"><div><b>'+esc(p.name)+'</b> · '+esc(p.work)+' <span class="pill '+esc(c.status)+'">'+esc(c.status)+(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?': '+esc(r.plans[c.chosen_plan].name):'')+'</span></div>'
+    +'<div class="note">'+esc(p.location)+' · '+esc(p.phone)+' · income '+money(p.income)+'/'+esc(p.incomePer)+' · can pay '+money(p.canPay)+' '+esc(p.payFreq)+'</div>'
+    +'<p class="note">'+esc(r.summary)+'</p>'+plansHtml(r,uw&&c.status==="pending",c.id)+(uw?outlookHtml(r):'')
+    +(uw&&c.status==="pending"?'<button class="btn alt" data-a="declined" data-id="'+esc(c.id)+'">Decline case</button>':'')+'</div>'}).join("");
+  document.querySelectorAll("#list button[data-id]").forEach(b=>b.onclick=async()=>{
+    const u={status:b.dataset.a,decided_at:new Date().toISOString()};
+    if(b.dataset.i!==undefined)u.chosen_plan=Number(b.dataset.i);
+    const {data:{user}}=await SB.auth.getUser();u.decided_by=user.id;
+    const {error}=await SB.from("cases").update(u).eq("id",b.dataset.id);
+    if(error)alert("Not allowed: "+error.message);else loadCases();
+  });
+}
+
+// voice dictation (works in Chrome)
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mics=document.querySelectorAll(".mic");
+  if(!SR){mics.forEach(m=>m.classList.add("hide"));return}
+  let rec=null,active=null;
+  mics.forEach(m=>m.onclick=()=>{
+    if(rec){rec.stop();return}
+    const t=$(m.dataset.t);rec=new SR();rec.lang="en-UG";rec.interimResults=false;active=m;m.classList.add("live");
+    rec.onresult=e=>{t.value=(t.value?t.value+" ":"")+e.results[0][0].transcript};
+    rec.onend=()=>{active.classList.remove("live");rec=null};rec.onerror=()=>{};
+    rec.start();
+  });
+})();
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+start();
+</script>
+</body>
+</html>
