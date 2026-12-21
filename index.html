@@ -58,13 +58,76 @@ body{background:var(--bg)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes load{0%{margin-left:-40%}100%{margin-left:100%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(1200px 500px at 50% -10%,rgba(245,166,35,.12),transparent 60%),radial-gradient(900px 500px at 100% 110%,rgba(225,10,45,.07),transparent 60%)}
+#bg i{position:absolute;bottom:-240px;width:16px;border-radius:5px 5px 0 0;opacity:.10;animation:climb linear infinite}
+@keyframes climb{0%{transform:translateY(0)}100%{transform:translateY(-130vh)}}
+.hero{display:block;width:78%;max-width:320px;margin:18px auto 14px;animation:up .6s ease both}
+.tagline{text-align:center;color:var(--mut);font-size:13px;margin-bottom:12px}
+.card{background:rgba(255,255,255,.94)}
+
+.hero2{text-align:center;margin:20px 0 4px}
+.mkw{position:relative;width:118px;margin:0 auto;overflow:hidden;opacity:0;animation:pop2 .9s 2.3s cubic-bezier(.2,1.3,.4,1) both}
+.mkw img{display:block;width:100%;animation:floaty 4s 3.2s ease-in-out infinite}
+.mkw::after{content:"";position:absolute;top:0;left:-70%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);animation:shine 5s 3.6s ease-in-out infinite}
+.word{margin-top:10px;min-height:40px}
+.word span{display:inline-block;font-size:32px;font-weight:800;color:var(--tx);opacity:0;transform:translateY(20px);animation:letter .5s both}
+.word .ai{font-size:16px;color:#fff;background:var(--red);padding:3px 9px;border-radius:9px;margin-left:8px;vertical-align:middle;transform:scale(.3)}
+.t2{opacity:0;animation:letter .7s 3.7s both;margin:2px 0 0;font-size:14px}
+@keyframes pop2{0%{opacity:0;transform:scale(.4) rotate(-14deg)}100%{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes shine{0%,60%{left:-70%}100%{left:130%}}
+@keyframes letter{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mkw,.word span,.t2{opacity:1!important;transform:none!important}}
+
+
+
+#splash .lg{position:relative;width:min(44vw,190px);transform:translateY(60px);animation:dropup .6s 1.8s ease both}
+#splash .lgi{position:relative;animation:lgp .5s 1.75s ease}
+@keyframes dropup{to{transform:none}}
+#splash .lg img{display:block;width:100%}
+#splash .wvw{clip-path:polygon(0 0,68% 0,68% 62%,100% 62%,100% 100%,0 100%)}
+#splash .wv0{clip-path:inset(0 100% 0 0);animation:wipe 1.1s .3s cubic-bezier(.5,0,.2,1) both}
+#splash .br{position:absolute;left:0;top:0;clip-path:inset(62% var(--r) 38% var(--l));animation:grow .55s both}
+#splash .b1{--r:21%;--l:68%;animation-delay:1.1s}
+#splash .b2{--r:10%;--l:79%;animation-delay:1.3s}
+#splash .b3{--r:0%;--l:90%;animation-delay:1.5s}
+@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes grow{to{clip-path:inset(0 var(--r) 38% var(--l))}}
+@keyframes lgp{50%{transform:scale(1.08)}}
+#splash .sname{margin-top:20px;min-height:44px}
+#splash .sname span{display:inline-block;font-size:32px;font-weight:800;color:var(--tx);opacity:0;transform:translateY(20px);animation:letter .5s both}
+#splash .sname .ai{font-size:20px;color:#fff;background:var(--red);padding:3px 11px;border-radius:10px;margin-left:8px;vertical-align:middle;transform:scale(.2);animation:popai .8s both}
+@keyframes popai{0%{opacity:0;transform:scale(.2) rotate(-12deg)}60%{opacity:1;transform:scale(1.3) rotate(4deg)}100%{opacity:1;transform:none}}
+#splash .stg2{margin-top:6px;color:var(--mut);font-size:14px;opacity:0;animation:letter .8s 3.3s both}
+@media (prefers-reduced-motion:reduce){#splash .wv0{clip-path:none!important}#splash .br{clip-path:inset(0 var(--r) 38% var(--l))!important}#splash .sname span,#splash .stg2{opacity:1!important;transform:none!important}}
+
+#splash .lgi{aspect-ratio:300/189}
+#splash .ly,#splash .full{position:absolute;left:0;top:0;width:100%}
+#splash .ly{opacity:0;animation:fly 1.6s .15s both;will-change:transform,opacity}
+#splash .full{animation:fullp 1.6s .15s both}
+#splash .ln{--ax:-30%;--ay:40%;--ar:-14deg;--ex:0%;--ey:140%;--er:6deg}
+#splash .lr{--ax:-70%;--ay:-10%;--ar:-25deg;--ex:-160%;--ey:30%;--er:-20deg;animation-delay:.25s}
+#splash .lgd{--ax:60%;--ay:-50%;--ar:18deg;--ex:160%;--ey:-60%;--er:22deg;animation-delay:.35s}
+#splash .lb{--ax:20%;--ay:-70%;--ar:10deg;--ex:30%;--ey:-150%;--er:-10deg;animation-delay:.45s}
+@keyframes fly{
+0%{opacity:0;transform:none}
+8%{opacity:1;transform:none;animation-timing-function:ease-in}
+28%{opacity:0;transform:translate(var(--ax),var(--ay)) rotate(var(--ar)) scale(.92)}
+28.1%{opacity:0;transform:translate(var(--ex),var(--ey)) rotate(var(--er)) scale(.9);animation-timing-function:cubic-bezier(.3,.9,.3,1)}
+62%{opacity:1;transform:translate(calc(var(--ex) * -.06),calc(var(--ey) * .08)) rotate(calc(var(--er) * -.2)) scale(1.04)}
+100%{opacity:1;transform:none}}
+@keyframes fullp{0%,8%{opacity:1}14%,86%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash .ly{opacity:0!important}#splash .full{opacity:1!important}}
 </style>
 </head>
 <body>
-<div id="splash"><img class="mk" src="mark.png" alt=""><div class="wm">NileActuary<b>AI</b></div><div class="tg">Know Risk. Save Growth.</div><div class="bar"><i></i></div></div>
+<div id="bg"></div>
+<div id="splash"><div class="lg" id="lg"><div class="lgi"><img class="ly ln" src="ly-navy.png" alt=""><img class="ly lb" src="ly-blue.png" alt=""><img class="ly lr" src="ly-red.png" alt=""><img class="ly lgd" src="ly-gold.png" alt=""><img class="full" src="mark.png" alt=""></div></div><div class="sname" id="sname"></div><div class="stg2">Know Risk. Save Growth.</div><div class="bar"><i></i></div></div>
 <div class="hdr"><img src="logo.png" alt="NileActuary AI"></div>
 <div class="sub" id="who">Informal sector insurance pilot</div>
 
+<div id="authwrap" class="hide"><div class="hero2"><div class="mkw"><img src="mark.png" alt=""></div><div class="word" id="word" aria-label="NileActuary AI"></div><div class="tagline t2">Know Risk. Save Growth.</div></div><div class="tagline">Insurance for the informal sector, made simple.</div></div>
 <div id="auth" class="card hide">
   <b>Sign in</b>
   <label>Email</label><input id="em" type="email" autocomplete="email">
@@ -120,8 +183,8 @@ function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle(
 
 async function start(){
   const {data:{session}}=await SB.auth.getSession();
-  if(!session){$("auth").classList.remove("hide");$("app").classList.add("hide");return}
-  $("auth").classList.add("hide");$("app").classList.remove("hide");
+  if(!session){$("auth").classList.remove("hide");$("authwrap").classList.remove("hide");$("app").classList.add("hide");return}
+  $("auth").classList.add("hide");$("authwrap").classList.add("hide");$("app").classList.remove("hide");
   const {data:p}=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
   role=(p&&p.role)||"interviewer";
   $("who").textContent=session.user.email+" · "+role;
@@ -203,9 +266,12 @@ async function loadCases(){
   });
 })();
 
+(function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
+(function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
+(function(){const w=document.getElementById("sname");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.0+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="2.9s";w.appendChild(a)})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 start();
-setTimeout(()=>{const sp=document.getElementById("splash");sp.classList.add("gone");setTimeout(()=>sp.remove(),600)},2200);
+setTimeout(()=>{const sp=document.getElementById("splash");sp.classList.add("gone");setTimeout(()=>sp.remove(),600)},4600);
 </script>
 </body>
 </html>
