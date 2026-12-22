@@ -178,7 +178,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v9 · fast start</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v10 · safer start</div>
 <script>
 (function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
 (function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
@@ -207,7 +207,7 @@ function draw(t){
   }
 }
 let started=false;
-function finish(){setTimeout(()=>{sp.classList.add("gone");setTimeout(()=>sp.remove(),600)},4800)}
+function finish(){const t0=Date.now();setTimeout(function w(){if(window.__ready||Date.now()-t0>20000){sp.classList.add("gone");setTimeout(()=>sp.remove(),600)}else setTimeout(w,250)},4800)}
 function run(){
   if(started)return;started=true;sp.classList.add("go");
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){fx.style.opacity=1;finish();return}
@@ -224,6 +224,12 @@ setTimeout(run,4000);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+if(typeof supabase==="undefined"){
+  document.getElementById("authwrap").classList.remove("hide");
+  const a=document.getElementById("auth");a.classList.remove("hide");
+  a.innerHTML='<b>Could not load the sign-in system.</b><p class="note">Check your internet connection, then try again.</p><button class="btn" onclick="location.reload()">Try again</button>';
+  window.__ready=true;throw new Error("library missing");
+}
 const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a");
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -329,7 +335,7 @@ async function loadCases(){
 })();
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-start();
+start().catch(()=>{}).finally(()=>{window.__ready=true});
 
 </script>
 </body>
