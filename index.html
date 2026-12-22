@@ -124,7 +124,9 @@ body{background:var(--bg)}
 #splash .lgc{position:absolute;left:-50%;top:-21.2%;width:200%;height:142.3%;pointer-events:none}
 #splash .fxi{position:absolute;left:0;top:0;width:100%;opacity:1}
 #flt button{font-size:13px;padding:8px 4px}
-.hdr img,.hero2 .mkw img{mix-blend-mode:multiply}
+.hdr img{mix-blend-mode:multiply}
+#splash .sname .ai{position:relative;top:-5px}
+.word .ai{position:relative;top:-4px}
 </style>
 </head>
 <body>
@@ -133,7 +135,7 @@ body{background:var(--bg)}
 <div class="hdr"><img src="logo.png" alt="NileActuary AI"></div>
 <div class="sub" id="who">Informal sector insurance pilot</div>
 
-<div id="authwrap" class="hide"><div class="hero2"><div class="mkw"><img src="mark.png" alt=""></div><div class="word" id="word" aria-label="NileActuary AI"></div><div class="tagline t2">Know Risk. Save Growth.</div></div><div class="tagline">Insurance for the informal sector, made simple.</div></div>
+<div id="authwrap" class="hide"><div class="hero2"><div class="mkw"><img src="mark-t.png" alt=""></div><div class="word" id="word" aria-label="NileActuary AI"></div><div class="tagline t2">Know Risk. Save Growth.</div></div><div class="tagline">Insurance for the informal sector, made simple.</div></div>
 <div id="auth" class="card hide">
   <b>Sign in</b>
   <label>Email</label><input id="em" type="email" autocomplete="email">
@@ -176,7 +178,50 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v7 · underwriter view</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v9 · fast start</div>
+<script>
+(function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
+(function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
+(function(){const w=document.getElementById("sname");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.2+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.1s";w.appendChild(a)})();
+(function(){
+const sp=document.getElementById("splash"),cv=document.getElementById("lgc"),fx=document.getElementById("fx");
+if(!sp||!cv)return;
+const W=300,H=189,PX=150,PY=40,CW=W+PX*2,CH=H+PY*2,ctx=cv.getContext("2d");cv.width=CW;cv.height=CH;
+const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const tx=tc.getContext("2d");
+const L=[["navy",350,1350],["blue",350,1350],["red",150,1300],["gold",550,1400]];
+const imgs={},oc=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function draw(t){
+  ctx.clearRect(0,0,CW,CH);
+  if(t<150){fx.style.opacity=1;return}
+  fx.style.opacity=0;
+  for(const [n,st,du] of L){
+    const p=Math.min(1,Math.max(0,(t-st)/du));if(p<=0)continue;
+    const e=oc(p),dx=-(1-e)*PX*.95,head=-20+e*(CW+80),soft=90;
+    tx.globalCompositeOperation="source-over";tx.clearRect(0,0,CW,CH);
+    tx.drawImage(imgs[n],dx+PX,PY);
+    const g=tx.createLinearGradient(0,0,CW,0);
+    const a=Math.min(1,Math.max(0,(head-soft)/CW)),b=Math.min(1,Math.max(a,head/CW));
+    g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(a,"rgba(0,0,0,1)");g.addColorStop(b,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0)");
+    tx.globalCompositeOperation="destination-in";tx.fillStyle=g;tx.fillRect(0,0,CW,CH);
+    ctx.globalAlpha=Math.min(1,p*6);ctx.drawImage(tc,0,0);ctx.globalAlpha=1;
+  }
+}
+let started=false;
+function finish(){setTimeout(()=>{sp.classList.add("gone");setTimeout(()=>sp.remove(),600)},4800)}
+function run(){
+  if(started)return;started=true;sp.classList.add("go");
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){fx.style.opacity=1;finish();return}
+  const t0=performance.now();
+  (function f(now){const t=now-t0;
+    if(t<2050){draw(t);requestAnimationFrame(f)}
+    else{draw(2050);fx.style.transition="opacity .3s";fx.style.opacity=1;setTimeout(()=>{cv.style.display="none"},350)}
+  })(t0);
+  finish();
+}
+Promise.all(["navy","blue","red","gold"].map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[n]=i;ok()};i.onerror=no;i.src="ly-"+n+".png"}))).then(run).catch(()=>{started=true;sp.classList.add("go");fx.style.opacity=1;finish()});
+setTimeout(run,4000);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a");
@@ -283,47 +328,6 @@ async function loadCases(){
   });
 })();
 
-(function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
-(function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
-(function(){const w=document.getElementById("sname");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.2+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.1s";w.appendChild(a)})();
-(function(){
-const sp=document.getElementById("splash"),cv=document.getElementById("lgc"),fx=document.getElementById("fx");
-if(!sp||!cv)return;
-const W=300,H=189,PX=150,PY=40,CW=W+PX*2,CH=H+PY*2,ctx=cv.getContext("2d");cv.width=CW;cv.height=CH;
-const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const tx=tc.getContext("2d");
-const L=[["navy",350,1350],["blue",350,1350],["red",150,1300],["gold",550,1400]];
-const imgs={},oc=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
-function draw(t){
-  ctx.clearRect(0,0,CW,CH);
-  if(t<150){fx.style.opacity=1;return}
-  fx.style.opacity=0;
-  for(const [n,st,du] of L){
-    const p=Math.min(1,Math.max(0,(t-st)/du));if(p<=0)continue;
-    const e=oc(p),dx=-(1-e)*PX*.95,head=-20+e*(CW+80),soft=90;
-    tx.globalCompositeOperation="source-over";tx.clearRect(0,0,CW,CH);
-    tx.drawImage(imgs[n],dx+PX,PY);
-    const g=tx.createLinearGradient(0,0,CW,0);
-    const a=Math.min(1,Math.max(0,(head-soft)/CW)),b=Math.min(1,Math.max(a,head/CW));
-    g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(a,"rgba(0,0,0,1)");g.addColorStop(b,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0)");
-    tx.globalCompositeOperation="destination-in";tx.fillStyle=g;tx.fillRect(0,0,CW,CH);
-    ctx.globalAlpha=Math.min(1,p*6);ctx.drawImage(tc,0,0);ctx.globalAlpha=1;
-  }
-}
-let started=false;
-function finish(){setTimeout(()=>{sp.classList.add("gone");setTimeout(()=>sp.remove(),600)},4800)}
-function run(){
-  if(started)return;started=true;sp.classList.add("go");
-  if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){fx.style.opacity=1;finish();return}
-  const t0=performance.now();
-  (function f(now){const t=now-t0;
-    if(t<2050){draw(t);requestAnimationFrame(f)}
-    else{draw(2050);fx.style.transition="opacity .3s";fx.style.opacity=1;setTimeout(()=>{cv.style.display="none"},350)}
-  })(t0);
-  finish();
-}
-Promise.all(["navy","blue","red","gold"].map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[n]=i;ok()};i.onerror=no;i.src="ly-"+n+".png"}))).then(run).catch(()=>{started=true;sp.classList.add("go");fx.style.opacity=1;finish()});
-setTimeout(run,4000);
-})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 start();
 
