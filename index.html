@@ -127,6 +127,11 @@ body{background:var(--bg)}
 .hdr img{mix-blend-mode:multiply}
 #splash .sname .ai{position:relative;top:-5px}
 .word .ai{position:relative;top:-4px}
+.pay{border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
+.stats>div{text-align:center;font-size:12px;color:var(--mut)}
+.big2{display:block;font-size:22px;font-weight:800;color:var(--tx)}
+.st-active{color:#1a7f4b!important}.st-atrisk{color:#c47a00!important}.st-lapsed{color:#c4152b!important}
+.payf{margin-top:6px}
 </style>
 </head>
 <body>
@@ -141,7 +146,6 @@ body{background:var(--bg)}
   <label>Email</label><input id="em" type="email" autocomplete="email">
   <label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password">
   <button class="btn" id="login">Sign in</button>
-  <button class="btn alt" id="signup">Create account</button>
   <div class="err" id="aerr"></div>
 </div>
 
@@ -174,11 +178,11 @@ body{background:var(--bg)}
     <div id="res" class="card hide"></div>
   </div>
 
-  <div id="v2" class="hide"><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
+  <div id="v2" class="hide"><div id="ret"></div><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v10 · safer start</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v11 · payments</div>
 <script>
 (function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
 (function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
@@ -262,7 +266,7 @@ async function doAuth(signup){
   if(error){$("aerr").textContent=error.message;return}
   start();
 }
-$("login").onclick=()=>doAuth(false);$("signup").onclick=()=>doAuth(true);
+$("login").onclick=()=>doAuth(false);
 $("out").onclick=async()=>{await SB.auth.signOut();location.reload()};
 
 function profile(){return {name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()}}
@@ -297,10 +301,60 @@ async function send(){
   if(error){$("serr").textContent="Could not save: "+error.message;return}
   $("send").disabled=true;$("send").textContent="Sent ✓ waiting for approval";loadCases();
 }
+let pays=[];
+const PD={daily:1,weekly:7,monthly:30};
+function payInfo(c){
+  const r=c.rec||{},pl=r.plans&&r.plans[c.chosen_plan];if(!pl)return null;
+  const prem=Number(pl.premium_ugx)||0,pd=PD[pl.frequency]||1;
+  const start=new Date(c.decided_at||c.created_at);
+  const days=Math.max(0,Math.floor((Date.now()-start)/86400000));
+  const expected=(Math.floor(days/pd)+1)*prem;
+  const mine=pays.filter(x=>x.case_id===c.id);
+  const paid=mine.reduce((a,x)=>a+Number(x.amount),0);
+  const overdue=prem?Math.max(0,(expected-paid)/prem)*pd:0;
+  const lim=Math.max(14,2*pd);
+  const st=overdue<=pd?"active":overdue<=lim?"atrisk":"lapsed";
+  return {pl,prem,expected,paid,mine,st};
+}
+const STL={active:"Active",atrisk:"At risk",lapsed:"Lapsed"};
+function payHtml(c){
+  const i=payInfo(c);if(!i)return"";const id=esc(c.id),today=new Date().toISOString().slice(0,10);
+  return '<div class="pay"><div><b>Payments</b> <span class="pill st-'+i.st+'">'+STL[i.st]+'</span></div>'
+   +'<div class="note">Paid '+money(i.paid)+' of '+money(i.expected)+' due so far · premium '+money(i.prem)+' / '+esc(i.pl.frequency)+'</div>'
+   +(i.mine[0]?'<div class="note">Last payment: '+esc(i.mine[0].paid_on)+' · '+money(i.mine[0].amount)+'</div>':'<div class="note">No payments recorded yet.</div>')
+   +'<button class="btn alt payb" data-pid="'+id+'">Record payment</button>'
+   +'<div class="payf hide" id="pf-'+id+'"><label>Amount (UGX)</label><input inputmode="numeric" id="pa-'+id+'" value="'+i.prem+'">'
+   +'<div class="row"><div><label>Date</label><input type="date" id="pd-'+id+'" value="'+today+'"></div>'
+   +'<div><label>Method</label><select id="pm-'+id+'"><option value="cash">Cash</option><option value="mtn_momo">MTN MoMo</option><option value="airtel_money">Airtel Money</option><option value="other">Other</option></select></div></div>'
+   +'<label>Note (optional)</label><input id="pn-'+id+'"><button class="btn paysave" data-pid="'+id+'">Save payment</button><div class="err" id="pe-'+id+'"></div></div></div>';
+}
+function retHtml(){
+  const ap=cases.filter(c=>c.status==="approved");if(!ap.length)return"";
+  let a=0,r=0,l=0,paid=0,exp=0;
+  ap.forEach(c=>{const i=payInfo(c);if(!i)return;paid+=i.paid;exp+=i.expected;if(i.st==="active")a++;else if(i.st==="atrisk")r++;else l++});
+  const rate=exp?Math.round(100*Math.min(1,paid/exp)):0;
+  return '<div class="card"><b>Retention</b><div class="row stats"><div><span class="big2 st-active">'+a+'</span>Active</div><div><span class="big2 st-atrisk">'+r+'</span>At risk</div><div><span class="big2 st-lapsed">'+l+'</span>Lapsed</div><div><span class="big2">'+rate+'%</span>Collected</div></div>'
+   +'<div class="note">Collected '+money(paid)+' of '+money(exp)+' due. Status rules are illustrative: Active = within one payment period; At risk = up to 14 days behind (60 for monthly); Lapsed = beyond that. The insurer sets the real grace rules.</div></div>';
+}
+function bindPay(){
+  document.querySelectorAll(".payb").forEach(b=>b.onclick=()=>$("pf-"+b.dataset.pid).classList.toggle("hide"));
+  document.querySelectorAll(".paysave").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.pid,amt=Number($("pa-"+id).value);
+    if(!(amt>0)){$("pe-"+id).textContent="Enter an amount.";return}
+    b.disabled=true;
+    const row={case_id:id,amount:amt,method:$("pm-"+id).value,note:$("pn-"+id).value.trim()||null};
+    if($("pd-"+id).value)row.paid_on=$("pd-"+id).value;
+    const {error}=await SB.from("payments").insert(row);
+    if(error){$("pe-"+id).textContent="Could not save: "+error.message;b.disabled=false;return}
+    loadCases();
+  });
+}
 async function loadCases(){
   const {data,error}=await SB.from("cases").select("*").order("created_at",{ascending:false});
   if(error)return;cases=data||[];
+  const pr=await SB.from("payments").select("*").order("paid_on",{ascending:false});pays=pr.data||[];
   $("t2").textContent="Cases ("+cases.filter(c=>c.status==="pending").length+" pending)";
+  $("ret").innerHTML=role==="underwriter"?retHtml():"";
   if(!cases.length){$("list").innerHTML='<div class="note">No cases yet.</div>';return}
   const uw=role==="underwriter";
   renderFlt();
@@ -309,8 +363,8 @@ async function loadCases(){
   $("list").innerHTML=shown.map(c=>{const p=c.profile,r=c.rec||{};
     return '<div class="card"><div><b>'+esc(p.name)+'</b> · '+esc(p.work)+' <span class="pill '+esc(c.status)+'">'+esc(c.status)+(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?': '+esc(r.plans[c.chosen_plan].name):'')+'</span></div>'
     +'<div class="note">'+esc(p.location)+' · '+esc(p.phone)+' · income '+money(p.income)+'/'+esc(p.incomePer)+' · can pay '+money(p.canPay)+' '+esc(p.payFreq)+'</div>'
-    +'<p class="note">'+esc(r.summary)+'</p>'+plansHtml(r,uw&&c.status==="pending",c.id)+(uw?outlookHtml(r):'')
-    +(uw&&c.status==="pending"?'<button class="btn alt" data-a="declined" data-id="'+esc(c.id)+'">Decline case</button>':'')+'</div>'}).join("");
+    +'<p class="note">'+esc(r.summary)+'</p>'+plansHtml(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?{plans:[r.plans[c.chosen_plan]]}:r,uw&&c.status==="pending",c.id)+(uw&&c.status==="pending"?outlookHtml(r):'')
+    +(uw&&c.status==="pending"?'<button class="btn alt" data-a="declined" data-id="'+esc(c.id)+'">Decline case</button>':'')+(c.status==="approved"?payHtml(c):'')+'</div>'}).join("");
   document.querySelectorAll("#list button[data-id]").forEach(b=>b.onclick=async()=>{
     const u={status:b.dataset.a,decided_at:new Date().toISOString()};
     if(b.dataset.i!==undefined)u.chosen_plan=Number(b.dataset.i);
@@ -318,6 +372,7 @@ async function loadCases(){
     const {error}=await SB.from("cases").update(u).eq("id",b.dataset.id);
     if(error)alert("Not allowed: "+error.message);else loadCases();
   });
+  bindPay();
 }
 
 // voice dictation (works in Chrome)
