@@ -123,6 +123,8 @@ body{background:var(--bg)}
 #splash:not(.go) .lg,#splash:not(.go) .lgi,#splash:not(.go) .sname span,#splash:not(.go) .stg2{animation-play-state:paused}
 #splash .lgc{position:absolute;left:-50%;top:-21.2%;width:200%;height:142.3%;pointer-events:none}
 #splash .fxi{position:absolute;left:0;top:0;width:100%;opacity:1}
+#flt button{font-size:13px;padding:8px 4px}
+.hdr img,.hero2 .mkw img{mix-blend-mode:multiply}
 </style>
 </head>
 <body>
@@ -170,18 +172,24 @@ body{background:var(--bg)}
     <div id="res" class="card hide"></div>
   </div>
 
-  <div id="v2" class="hide"><div id="list"><div class="note">No cases yet.</div></div></div>
+  <div id="v2" class="hide"><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v6 · river flow</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v7 · underwriter view</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a");
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"UGX "+Number(n||0).toLocaleString();
-let role="interviewer",cur=null,cases=[];
+let role="interviewer",cur=null,cases=[],flt="pending";
+function renderFlt(){const f=$("flt");if(role!=="underwriter"){f.classList.add("hide");return}
+  f.classList.remove("hide");
+  const n=s=>cases.filter(c=>c.status===s).length;
+  const items=[["pending","Pending ("+n("pending")+")"],["approved","Approved ("+n("approved")+")"],["declined","Declined ("+n("declined")+")"],["all","All"]];
+  f.innerHTML=items.map(([k,l])=>'<button class="'+(flt===k?"on":"")+'" data-k="'+k+'">'+l+'</button>').join("");
+  f.querySelectorAll("button").forEach(b=>b.onclick=()=>{flt=b.dataset.k;loadCases()})}
 $("risks").innerHTML=["Fire","Theft","Sickness","Accident","Stock loss","Bad weather","Death in family"].map(r=>'<label><input type="checkbox" value="'+r+'">'+r+'</label>').join("");
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};
 function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);$("t1").classList.toggle("on",n===1);$("t2").classList.toggle("on",n===2)}
@@ -193,6 +201,7 @@ async function start(){
   const {data:p}=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
   role=(p&&p.role)||"interviewer";
   $("who").textContent=session.user.email+" · "+role;
+  if(role==="underwriter"){$("t1").classList.add("hide");$("v1").classList.add("hide");$("t2").style.flex="1";tab(2)}
   loadCases();
 }
 async function doAuth(signup){
@@ -243,7 +252,10 @@ async function loadCases(){
   $("t2").textContent="Cases ("+cases.filter(c=>c.status==="pending").length+" pending)";
   if(!cases.length){$("list").innerHTML='<div class="note">No cases yet.</div>';return}
   const uw=role==="underwriter";
-  $("list").innerHTML=cases.map(c=>{const p=c.profile,r=c.rec||{};
+  renderFlt();
+  const shown=uw&&flt!=="all"?cases.filter(c=>c.status===flt):cases;
+  if(!shown.length){$("list").innerHTML='<div class="note">No '+(uw&&flt!=="all"?flt+" ":"")+'cases.</div>';return}
+  $("list").innerHTML=shown.map(c=>{const p=c.profile,r=c.rec||{};
     return '<div class="card"><div><b>'+esc(p.name)+'</b> · '+esc(p.work)+' <span class="pill '+esc(c.status)+'">'+esc(c.status)+(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?': '+esc(r.plans[c.chosen_plan].name):'')+'</span></div>'
     +'<div class="note">'+esc(p.location)+' · '+esc(p.phone)+' · income '+money(p.income)+'/'+esc(p.incomePer)+' · can pay '+money(p.canPay)+' '+esc(p.payFreq)+'</div>'
     +'<p class="note">'+esc(r.summary)+'</p>'+plansHtml(r,uw&&c.status==="pending",c.id)+(uw?outlookHtml(r):'')
