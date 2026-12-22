@@ -121,7 +121,7 @@ body{background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#splash .ly{opacity:0!important}#splash .full{opacity:1!important}}
 
 #splash:not(.go) .lg,#splash:not(.go) .lgi,#splash:not(.go) .sname span,#splash:not(.go) .stg2{animation-play-state:paused}
-#splash .lgc{position:absolute;left:-23.33%;top:-31.7%;width:146.67%;height:163.5%;pointer-events:none}
+#splash .lgc{position:absolute;left:-50%;top:-21.2%;width:200%;height:142.3%;pointer-events:none}
 #splash .fxi{position:absolute;left:0;top:0;width:100%;opacity:1}
 </style>
 </head>
@@ -174,7 +174,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v5 · flowing logo</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v6 · river flow</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a");
@@ -277,18 +277,25 @@ async function loadCases(){
 (function(){
 const sp=document.getElementById("splash"),cv=document.getElementById("lgc"),fx=document.getElementById("fx");
 if(!sp||!cv)return;
-const W=300,H=189,PX=70,PY=60,ctx=cv.getContext("2d");cv.width=W+PX*2;cv.height=H+PY*2;
-const names=["navy","blue","red","gold"],mv={navy:[0,30],blue:[0,30],red:[-58,22],gold:[62,-26]},ph={navy:0,blue:0,red:3.1,gold:4.4};
-const imgs={},ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const W=300,H=189,PX=150,PY=40,CW=W+PX*2,CH=H+PY*2,ctx=cv.getContext("2d");cv.width=CW;cv.height=CH;
+const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const tx=tc.getContext("2d");
+const L=[["navy",350,1350],["blue",350,1350],["red",150,1300],["gold",550,1400]];
+const imgs={},oc=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
 function draw(t){
-  ctx.clearRect(0,0,cv.width,cv.height);
-  if(t<250){fx.style.opacity=1;return}
+  ctx.clearRect(0,0,CW,CH);
+  if(t<150){fx.style.opacity=1;return}
   fx.style.opacity=0;
-  const k=t<=950?ease((t-250)/700):1-ease((t-950)/1100);
-  const amp=16*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-250)/1800)));
-  for(const n of names){const im=imgs[n],dx=mv[n][0]*k,dy=mv[n][1]*k;
-    for(let x=0;x<W;x+=4){const y=amp*Math.sin(x*.045+t*.006+ph[n]);
-      ctx.drawImage(im,x,0,4,H,x+dx+PX,y+dy+PY,4,H)}}
+  for(const [n,st,du] of L){
+    const p=Math.min(1,Math.max(0,(t-st)/du));if(p<=0)continue;
+    const e=oc(p),dx=-(1-e)*PX*.95,head=-20+e*(CW+80),soft=90;
+    tx.globalCompositeOperation="source-over";tx.clearRect(0,0,CW,CH);
+    tx.drawImage(imgs[n],dx+PX,PY);
+    const g=tx.createLinearGradient(0,0,CW,0);
+    const a=Math.min(1,Math.max(0,(head-soft)/CW)),b=Math.min(1,Math.max(a,head/CW));
+    g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(a,"rgba(0,0,0,1)");g.addColorStop(b,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0)");
+    tx.globalCompositeOperation="destination-in";tx.fillStyle=g;tx.fillRect(0,0,CW,CH);
+    ctx.globalAlpha=Math.min(1,p*6);ctx.drawImage(tc,0,0);ctx.globalAlpha=1;
+  }
 }
 let started=false;
 function finish(){setTimeout(()=>{sp.classList.add("gone");setTimeout(()=>sp.remove(),600)},4800)}
@@ -302,7 +309,7 @@ function run(){
   })(t0);
   finish();
 }
-Promise.all(names.map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[n]=i;ok()};i.onerror=no;i.src="ly-"+n+".png"}))).then(run).catch(()=>{started=true;sp.classList.add("go");fx.style.opacity=1;finish()});
+Promise.all(["navy","blue","red","gold"].map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[n]=i;ok()};i.onerror=no;i.src="ly-"+n+".png"}))).then(run).catch(()=>{started=true;sp.classList.add("go");fx.style.opacity=1;finish()});
 setTimeout(run,4000);
 })();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
