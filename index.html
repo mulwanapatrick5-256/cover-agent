@@ -132,6 +132,10 @@ body{background:var(--bg)}
 .big2{display:block;font-size:22px;font-weight:800;color:var(--tx)}
 .st-active{color:#1a7f4b!important}.st-atrisk{color:#c47a00!important}.st-lapsed{color:#c4152b!important}
 .payf{margin-top:6px}
+.offb{background:#fff4e5;color:#7a4a00;border:1px solid #f5a623;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.lockov{position:fixed;inset:0;z-index:90;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.lockov.hide{display:none}
+.lockov img{width:210px;mix-blend-mode:multiply}.lockov .btn{max-width:320px}
 </style>
 </head>
 <body>
@@ -139,13 +143,16 @@ body{background:var(--bg)}
 <div id="splash"><div class="lg" id="lg"><div class="lgi"><canvas id="lgc" class="lgc"></canvas><img id="fx" class="fxi" src="mark.png" alt=""></div></div><div class="sname" id="sname"></div><div class="stg2">Know Risk. Save Growth.</div><div class="bar"><i></i></div></div>
 <div class="hdr"><img src="logo.png" alt="NileActuary AI"></div>
 <div class="sub" id="who">Informal sector insurance pilot</div>
+<div id="off" class="offb hide">You are offline. You can save interviews on this phone and send them when there is signal.</div>
 
+<div id="lock" class="lockov hide"><img src="logo.png" alt="NileActuary AI"><div><b>NileActuary AI is locked</b></div><button class="btn" id="unlock">Unlock with fingerprint or face</button><button class="btn alt" id="lockout">Sign out</button><div class="err" id="lockmsg"></div></div>
 <div id="authwrap" class="hide"><div class="hero2"><div class="mkw"><img src="mark-t.png" alt=""></div><div class="word" id="word" aria-label="NileActuary AI"></div><div class="tagline t2">Know Risk. Save Growth.</div></div><div class="tagline">Insurance for the informal sector, made simple.</div></div>
 <div id="auth" class="card hide">
   <b>Sign in</b>
   <label>Email</label><input id="em" type="email" autocomplete="email">
   <label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password">
   <button class="btn" id="login">Sign in</button>
+  <button class="btn alt hide" id="gbtn">Continue with Google</button>
   <div class="err" id="aerr"></div>
 </div>
 
@@ -173,16 +180,19 @@ body{background:var(--bg)}
       <label>Interviewer notes</label><div class="wf"><textarea id="notes" rows="3"></textarea><button class="mic" data-t="notes" type="button">🎤</button></div>
       <label class="cons"><input type="checkbox" id="consent"><span>I read this out to the customer: <i>"We are collecting your name, phone, work and income details to suggest an insurance plan. An underwriter will see them. You may refuse or ask us to delete them."</i> The customer said <b>yes</b>.</span></label>
       <button class="btn" id="go">Get plan options</button>
+      <button class="btn alt" id="later">Save on this phone (no signal)</button>
       <div class="err" id="err"></div>
     </div>
+    <div id="drafts" class="card hide"></div>
     <div id="res" class="card hide"></div>
   </div>
 
   <div id="v2" class="hide"><div id="ret"></div><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
+  <button class="btn alt" id="lockbtn">Turn on fingerprint lock</button>
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v11 · payments</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v12 · offline + lock</div>
 <script>
 (function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
 (function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
@@ -252,11 +262,14 @@ function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle(
 async function start(){
   const {data:{session}}=await SB.auth.getSession();
   if(!session){$("auth").classList.remove("hide");$("authwrap").classList.remove("hide");$("app").classList.add("hide");return}
+  if(lockOn())showLock();
   $("auth").classList.add("hide");$("authwrap").classList.add("hide");$("app").classList.remove("hide");
-  const {data:p}=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
-  role=(p&&p.role)||"interviewer";
+  let prof=null;try{const r=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();prof=r.data}catch(e){}
+  if(prof&&prof.role)localStorage.setItem("na_role",prof.role);
+  role=(prof&&prof.role)||localStorage.getItem("na_role")||"interviewer";
   $("who").textContent=session.user.email+" · "+role;
   if(role==="underwriter"){$("t1").classList.add("hide");$("v1").classList.add("hide");$("t2").style.flex="1";tab(2)}
+  renderDrafts();syncDrafts();
   loadCases();
 }
 async function doAuth(signup){
@@ -267,7 +280,7 @@ async function doAuth(signup){
   start();
 }
 $("login").onclick=()=>doAuth(false);
-$("out").onclick=async()=>{await SB.auth.signOut();location.reload()};
+$("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
 
 function profile(){return {name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()}}
 function stats(){return {pilotCases:cases.length,approved:cases.filter(c=>c.status==="approved").length,declined:cases.filter(c=>c.status==="declined").length}}
@@ -281,9 +294,90 @@ $("go").onclick=async()=>{
     const {data,error}=await SB.functions.invoke("recommend-",{body:{profile:p,stats:stats()}});
     if(error||!data||!data.result)throw new Error((data&&data.error)||(error&&error.message)||"No answer");
     cur={profile:p,rec:data.result};show(cur.rec);
-  }catch(e){$("err").textContent="Could not get plans: "+e.message}
+  }catch(e){$("err").textContent="Could not get plans: "+e.message+". If you have no signal, tap “Save on this phone”."}
   finally{$("go").disabled=false;$("go").textContent="Get plan options"}
 };
+
+// ---- works offline: save interviews on the phone, send later ----
+const DK="na_drafts";
+const getDrafts=()=>{try{return JSON.parse(localStorage.getItem(DK)||"[]")}catch(e){return[]}};
+const setDrafts=a=>localStorage.setItem(DK,JSON.stringify(a));
+function renderDrafts(){
+  const d=getDrafts(),el=$("drafts");
+  if(!d.length){el.classList.add("hide");return}
+  el.classList.remove("hide");
+  el.innerHTML='<b>Saved on this phone ('+d.length+')</b><div class="note">'+d.map(x=>esc(x.profile.name)).join(", ")+'</div><button class="btn" id="syncb">Send now</button><div class="err" id="syncmsg"></div>';
+  $("syncb").onclick=syncDrafts;
+}
+let syncing=false;
+async function syncDrafts(){
+  const d=getDrafts();if(syncing||!d.length)return;
+  const m=()=>$("syncmsg");
+  if(!navigator.onLine){if(m())m().textContent="Still offline.";return}
+  syncing=true;if(m())m().textContent="Sending…";
+  const left=[];
+  for(const x of d){
+    try{
+      const {data,error}=await SB.functions.invoke("recommend-",{body:{profile:x.profile,stats:stats()}});
+      if(error||!data||!data.result)throw new Error("no plans");
+      const r=await SB.from("cases").insert({consent:true,profile:x.profile,rec:data.result});
+      if(r.error)throw r.error;
+    }catch(e){left.push(x)}
+  }
+  setDrafts(left);syncing=false;renderDrafts();loadCases();
+  if(left.length&&m())m().textContent=left.length+" not sent yet. Try again with signal.";
+}
+function clearForm(){
+  ["name","phone","loc","yrs","dep","inc","pay","notes"].forEach(i=>$(i).value="");
+  $("consent").checked=false;document.querySelectorAll("#risks input").forEach(x=>x.checked=false);
+}
+$("later").onclick=()=>{
+  const p=profile();$("err").textContent="";
+  if(!p.name||!p.income||!p.canPay){$("err").textContent="Fill name, income and what they can pay.";return}
+  if(!$("consent").checked){$("err").textContent="Consent must be read out and agreed first.";return}
+  const d=getDrafts();d.push({id:Date.now(),profile:p,ts:Date.now()});setDrafts(d);
+  clearForm();renderDrafts();
+  $("err").textContent="Saved on this phone. It will be sent when there is signal.";
+};
+window.addEventListener("online",()=>{$("off").classList.add("hide");syncDrafts()});
+window.addEventListener("offline",()=>$("off").classList.remove("hide"));
+if(!navigator.onLine)$("off").classList.remove("hide");
+
+// ---- fingerprint / face lock (this phone only) ----
+const LK="na_lock";
+const lockOn=()=>!!localStorage.getItem(LK);
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+function showLock(){$("lock").classList.remove("hide")}
+async function unlock(){
+  try{
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{id:unb64u(localStorage.getItem(LK)),type:"public-key"}],userVerification:"required",timeout:60000}});
+    $("lock").classList.add("hide");$("lockmsg").textContent="";
+  }catch(e){$("lockmsg").textContent="Could not unlock. Please try again."}
+}
+$("unlock").onclick=unlock;
+$("lockout").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem(LK);localStorage.removeItem("na_role");location.reload()};
+function refreshLockBtn(){$("lockbtn").textContent=lockOn()?"Turn off fingerprint lock":"Turn on fingerprint lock"}
+$("lockbtn").onclick=async()=>{
+  if(lockOn()){localStorage.removeItem(LK);refreshLockBtn();return}
+  if(!window.PublicKeyCredential||!navigator.credentials){alert("Fingerprint lock is not available on this phone or browser.");return}
+  try{
+    const {data:{session}}=await SB.auth.getSession();const u=session.user;
+    const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"NileActuary AI"},user:{id:new TextEncoder().encode(u.id),name:u.email,displayName:u.email},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+    localStorage.setItem(LK,b64u(cred.rawId));refreshLockBtn();
+  }catch(e){alert("Fingerprint lock was not turned on.")}
+};
+refreshLockBtn();
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)hiddenAt=Date.now();
+  else if(lockOn()&&hiddenAt&&Date.now()-hiddenAt>30000&&!$("app").classList.contains("hide"))showLock();
+});
+
+// ---- Google sign-in (switch on after Google setup) ----
+const GOOGLE_ON=false;
+if(GOOGLE_ON)$("gbtn").classList.remove("hide");
+$("gbtn").onclick=()=>SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
 
 function plansHtml(r,approve,id){return (r.plans||[]).map((x,i)=>'<div class="plan'+(i===0?' top':'')+'"><b>'+esc(x.name)+'</b> <span class="pill">lapse risk: '+esc(x.lapse_risk)+'</span><br>'+esc(x.product)+'<br>Cover '+money(x.cover_ugx)+' · Premium '+money(x.premium_ugx)+' / '+esc(x.frequency)+' · about '+money(x.annual_cost_ugx)+' a year<div class="note">'+esc(x.fit)+' Trade-off: '+esc(x.tradeoff)+'</div>'+(approve?'<button class="btn" data-a="approved" data-i="'+i+'" data-id="'+esc(id)+'">Approve this plan</button>':'')+'</div>').join("")}
 function outlookHtml(r){const o=r.outlook||{};return '<b>Market outlook</b><p class="note"><b>Inflation:</b> '+esc(o.inflation)+'<br><b>Economy:</b> '+esc(o.economy)+'<br><b>Pricing impact:</b> '+esc(o.pricing_note)+'<br><b>Retention assumption:</b> '+esc(o.retention_assumption)+'</p><div class="note">Outlook is from general knowledge, not live data. Verify before pricing.</div>'}
