@@ -136,6 +136,7 @@ body{background:var(--bg)}
 .lockov{position:fixed;inset:0;z-index:90;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .lockov.hide{display:none}
 .lockov img{width:210px;mix-blend-mode:multiply}.lockov .btn{max-width:320px}
+.eye{width:64px;flex:none;border:1px solid var(--bd);background:var(--card);border-radius:8px;font-size:13px;font-weight:700;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -145,12 +146,12 @@ body{background:var(--bg)}
 <div class="sub" id="who">Informal sector insurance pilot</div>
 <div id="off" class="offb hide">You are offline. You can save interviews on this phone and send them when there is signal.</div>
 
-<div id="lock" class="lockov hide"><img src="logo.png" alt="NileActuary AI"><div><b>NileActuary AI is locked</b></div><button class="btn" id="unlock">Unlock with fingerprint or face</button><button class="btn alt" id="lockout">Sign out</button><div class="err" id="lockmsg"></div></div>
+<div id="lock" class="lockov hide"><img src="logo.png" alt="NileActuary AI"><div><b>NileActuary AI is locked</b></div><button class="btn" id="unlock">Unlock with fingerprint, face or screen lock</button><button class="btn alt" id="lockout">Sign out</button><div class="err" id="lockmsg"></div></div>
 <div id="authwrap" class="hide"><div class="hero2"><div class="mkw"><img src="mark-t.png" alt=""></div><div class="word" id="word" aria-label="NileActuary AI"></div><div class="tagline t2">Know Risk. Save Growth.</div></div><div class="tagline">Insurance for the informal sector, made simple.</div></div>
 <div id="auth" class="card hide">
   <b>Sign in</b>
   <label>Email</label><input id="em" type="email" autocomplete="email">
-  <label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password">
+  <label>Password (6+ characters)</label><div class="wf"><input id="pw" type="password" autocomplete="current-password"><button class="eye" id="pwt" type="button" aria-label="Show or hide password">Show</button></div>
   <button class="btn" id="login">Sign in</button>
   <button class="btn alt hide" id="gbtn">Continue with Google</button>
   <div class="err" id="aerr"></div>
@@ -188,11 +189,12 @@ body{background:var(--bg)}
   </div>
 
   <div id="v2" class="hide"><div id="ret"></div><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
-  <button class="btn alt" id="lockbtn">Turn on fingerprint lock</button>
+  <button class="btn alt" id="lockbtn">Turn on fingerprint / face lock</button>
+  <div class="note" style="text-align:center;margin-top:4px">Uses what your phone offers: fingerprint, face unlock or screen lock.</div>
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v12 · offline + lock</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v14 · show password-in</div>
 <script>
 (function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
 (function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
@@ -259,10 +261,15 @@ $("risks").innerHTML=["Fire","Theft","Sickness","Accident","Stock loss","Bad wea
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};
 function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);$("t1").classList.toggle("on",n===1);$("t2").classList.toggle("on",n===2)}
 
+let offlineMode=false,lockShown=false;
+function readStored(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k));if(v&&v.user)return v}}}catch(e){}return null}
 async function start(){
-  const {data:{session}}=await SB.auth.getSession();
+  offlineMode=false;
+  let session=null;
+  try{const r=await SB.auth.getSession();session=r.data&&r.data.session}catch(e){}
+  if(!session){const st=readStored();if(st&&st.user){session={user:st.user};offlineMode=true;$("off").classList.remove("hide");setTimeout(()=>{if(offlineMode)start()},20000)}}
   if(!session){$("auth").classList.remove("hide");$("authwrap").classList.remove("hide");$("app").classList.add("hide");return}
-  if(lockOn())showLock();
+  if(lockOn()&&!lockShown){lockShown=true;showLock()}
   $("auth").classList.add("hide");$("authwrap").classList.add("hide");$("app").classList.remove("hide");
   let prof=null;try{const r=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();prof=r.data}catch(e){}
   if(prof&&prof.role)localStorage.setItem("na_role",prof.role);
@@ -275,11 +282,13 @@ async function start(){
 async function doAuth(signup){
   $("aerr").textContent="";
   const email=$("em").value.trim(),password=$("pw").value;
+  if(!navigator.onLine){$("aerr").textContent="No internet. The first sign-in on a phone needs internet. After that, the app works offline.";return}
   const {error}=signup?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
   if(error){$("aerr").textContent=error.message;return}
-  start();
+  lockShown=true;start();
 }
 $("login").onclick=()=>doAuth(false);
+$("pwt").onclick=()=>{const i=$("pw"),sh=i.type==="password";i.type=sh?"text":"password";$("pwt").textContent=sh?"Hide":"Show"};
 $("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
 
 function profile(){return {name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()}}
@@ -339,7 +348,7 @@ $("later").onclick=()=>{
   clearForm();renderDrafts();
   $("err").textContent="Saved on this phone. It will be sent when there is signal.";
 };
-window.addEventListener("online",()=>{$("off").classList.add("hide");syncDrafts()});
+window.addEventListener("online",()=>{$("off").classList.add("hide");if(offlineMode)start();else syncDrafts()});
 window.addEventListener("offline",()=>$("off").classList.remove("hide"));
 if(!navigator.onLine)$("off").classList.remove("hide");
 
@@ -357,7 +366,7 @@ async function unlock(){
 }
 $("unlock").onclick=unlock;
 $("lockout").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem(LK);localStorage.removeItem("na_role");location.reload()};
-function refreshLockBtn(){$("lockbtn").textContent=lockOn()?"Turn off fingerprint lock":"Turn on fingerprint lock"}
+function refreshLockBtn(){$("lockbtn").textContent=lockOn()?"Turn off fingerprint / face lock":"Turn on fingerprint / face lock"}
 $("lockbtn").onclick=async()=>{
   if(lockOn()){localStorage.removeItem(LK);refreshLockBtn();return}
   if(!window.PublicKeyCredential||!navigator.credentials){alert("Fingerprint lock is not available on this phone or browser.");return}
