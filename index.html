@@ -137,10 +137,19 @@ body{background:var(--bg)}
 .lockov.hide{display:none}
 .lockov img{width:210px;mix-blend-mode:multiply}.lockov .btn{max-width:320px}
 .eye{width:64px;flex:none;border:1px solid var(--bd);background:var(--card);border-radius:8px;font-size:13px;font-weight:700;color:var(--tx)}
+.mic.live{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{padding:10px;font-size:14px;margin-top:8px}
+.evi{display:flex;gap:10px;margin-top:8px;align-items:flex-start}
+.evth,.evimg{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);background:var(--bg);flex:none}
+.warn{color:var(--warn)}
+.evb{border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
+.lbx{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.lbx.hide{display:none}.lbx img{max-width:96%;max-height:78%}
 </style>
 </head>
 <body>
 <div id="bg"></div>
+<div id="lbx" class="lbx hide"><img id="lbimg" alt=""><button class="btn alt" id="lbclose" style="max-width:240px;color:#fff;border-color:#fff">Close</button></div>
 <div id="splash"><div class="lg" id="lg"><div class="lgi"><canvas id="lgc" class="lgc"></canvas><img id="fx" class="fxi" src="mark.png" alt=""></div></div><div class="sname" id="sname"></div><div class="stg2">Know Risk. Save Growth.</div><div class="bar"><i></i></div></div>
 <div class="hdr"><img src="logo.png" alt="NileActuary AI"></div>
 <div class="sub" id="who">Informal sector insurance pilot</div>
@@ -162,11 +171,11 @@ body{background:var(--bg)}
 
   <div id="v1">
     <div class="card">
-      <label>Name</label><div class="wf"><input id="name"><button class="mic" data-t="name" type="button">🎤</button></div>
+      <label>Name</label><div class="wf"><input id="name"><button class="mic" data-t="name" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4M8 22h8"/></svg></button></div>
       <label>Phone (MoMo number)</label><input id="phone" inputmode="tel">
       <label>Type of work</label>
       <select id="biz"><option>Market vendor</option><option>Boda boda rider</option><option>Border trader</option><option>Salon / barber</option><option>Food seller</option><option>Small shop owner</option><option>Farmer / produce seller</option><option>Other</option></select>
-      <label>Where do you work?</label><div class="wf"><input id="loc"><button class="mic" data-t="loc" type="button">🎤</button></div>
+      <label>Where do you work?</label><div class="wf"><input id="loc"><button class="mic" data-t="loc" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4M8 22h8"/></svg></button></div>
       <div class="row"><div><label>Years working</label><input id="yrs" inputmode="numeric"></div><div><label>Dependents</label><input id="dep" inputmode="numeric"></div></div>
       <label>Usual income (UGX)</label>
       <div class="row"><input id="inc" inputmode="numeric"><select id="incf"><option value="day">per day</option><option value="week">per week</option><option value="month">per month</option></select></div>
@@ -178,7 +187,13 @@ body{background:var(--bg)}
       <label>Mobile money</label>
       <select id="momo"><option>MTN MoMo</option><option>Airtel Money</option><option>Both</option><option>None</option></select>
       <div class="row"><div><label>Can pay (UGX)</label><input id="pay" inputmode="numeric"></div><div><label>How often</label><select id="payf"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div></div>
-      <label>Interviewer notes</label><div class="wf"><textarea id="notes" rows="3"></textarea><button class="mic" data-t="notes" type="button">🎤</button></div>
+      <label>Interviewer notes</label><div class="wf"><textarea id="notes" rows="3"></textarea><button class="mic" data-t="notes" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4M8 22h8"/></svg></button></div>
+      <label>Photos and documents (optional)</label>
+      <div class="note">Photograph what is being insured (car, shop, stock) and papers such as a logbook. The AI reads them, helps choose the plan, and the underwriter sees them. Needs signal.</div>
+      <div class="row"><button class="btn alt sm evk" data-k="vehicle" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Vehicle</button><button class="btn alt sm evk" data-k="shop" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Shop / property</button></div>
+      <div class="row"><button class="btn alt sm evk" data-k="document" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Logbook / ID / papers</button><button class="btn alt sm evk" data-k="other" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Other</button></div>
+      <input type="file" id="evfile" accept="image/*" class="hide" multiple>
+      <div id="evid"></div>
       <label class="cons"><input type="checkbox" id="consent"><span>I read this out to the customer: <i>"We are collecting your name, phone, work and income details to suggest an insurance plan. An underwriter will see them. You may refuse or ask us to delete them."</i> The customer said <b>yes</b>.</span></label>
       <button class="btn" id="go">Get plan options</button>
       <button class="btn alt" id="later">Save on this phone (no signal)</button>
@@ -191,10 +206,12 @@ body{background:var(--bg)}
   <div id="v2" class="hide"><div id="ret"></div><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
   <button class="btn alt" id="lockbtn">Turn on fingerprint / face lock</button>
   <div class="note" style="text-align:center;margin-top:4px">Uses what your phone offers: fingerprint, face unlock or screen lock.</div>
+  <button class="btn alt" id="selftest">Test AI connection</button>
+  <div class="note" id="stout" style="white-space:pre-wrap;margin-top:6px"></div>
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v14 · show password-in</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v18 · self test-in</div>
 <script>
 (function(){const bg=document.getElementById("bg"),c=["#121a33","#f5a623","#e10a2d","#1f4e79"];for(let i=0;i<16;i++){const b=document.createElement("i"),h=70+Math.random()*170;b.style.cssText="left:"+(i*6.3+Math.random()*3)+"%;height:"+h+"px;background:"+c[i%4]+";animation-duration:"+(10+Math.random()*12)+"s;animation-delay:-"+(Math.random()*16)+"s";bg.appendChild(b)}})();
 (function(){const w=document.getElementById("word");if(!w)return;"NileActuary".split("").forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(2.7+i*.06)+"s";w.appendChild(e)});const a=document.createElement("span");a.className="ai";a.textContent="AI";a.style.animationDelay="3.5s";w.appendChild(a)})();
@@ -202,28 +219,48 @@ body{background:var(--bg)}
 (function(){
 const sp=document.getElementById("splash"),cv=document.getElementById("lgc"),fx=document.getElementById("fx");
 if(!sp||!cv)return;
-const W=300,H=189,PX=150,PY=40,CW=W+PX*2,CH=H+PY*2,ctx=cv.getContext("2d");cv.width=CW;cv.height=CH;
-const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const tx=tc.getContext("2d");
-const L=[["navy",350,1350],["blue",350,1350],["red",150,1300],["gold",550,1400]];
-const imgs={},oc=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+const W=300,H=189,PX=150,PY=40,CW=W+PX*2,CH=H+PY*2,N=W*H,SOFT=.06,MAXP=1.4,ctx=cv.getContext("2d");cv.width=CW;cv.height=CH;
+const ORDER=["navy","blue","red","gold"],T={red:[150,1300],navy:[250,1400],blue:[250,1400],gold:[350,1500]};
+const imgs={},L={};
+// each stripe is drawn along its own curve: every pixel knows how far along the stripe it is
+function prep(img){
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(img,0,0,W,H);
+  const id=x.getImageData(0,0,W,H),d=id.data,base=new Uint8Array(N),prog=new Float32Array(N),comp=new Int32Array(N).fill(-1);
+  for(let i=0;i<N;i++)base[i]=d[i*4+3];
+  let nc=0;const sizes=[],stack=[];
+  for(let s0=0;s0<N;s0++){
+    if(base[s0]>40&&comp[s0]<0){
+      let cnt=0;stack.push(s0);comp[s0]=nc;
+      while(stack.length){const q=stack.pop();cnt++;const qx=q%W,qy=(q/W)|0;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=qx+dx,ny=qy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=ny*W+nx;if(base[k]>40&&comp[k]<0){comp[k]=nc;stack.push(k)}}}
+      sizes.push(cnt);nc++}}
+  let main=0;sizes.forEach((v,i)=>{if(v>sizes[main])main=i});
+  let st=-1,bx=1e9,by=-1;
+  for(let i=0;i<N;i++){if(comp[i]===main){const sx=i%W,sy=(i/W)|0;if(sx<bx||(sx===bx&&sy>by)){bx=sx;by=sy;st=i}}}
+  const dist=new Float32Array(N).fill(-1),q=[st];dist[st]=0;let qi=0,mx=1;
+  while(qi<q.length){const a0=q[qi++],ax=a0%W,ay=(a0/W)|0,da=dist[a0];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=ax+dx,ny=ay+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=ny*W+nx;if(comp[k]===main&&dist[k]<0){dist[k]=da+1;if(da+1>mx)mx=da+1;q.push(k)}}}
+  const ymin=new Array(nc).fill(1e9),ymax=new Array(nc).fill(-1);
+  for(let i=0;i<N;i++){const k=comp[i];if(k>=0&&k!==main){const y=(i/W)|0;if(y<ymin[k])ymin[k]=y;if(y>ymax[k])ymax[k]=y}}
+  for(let i=0;i<N;i++){const k=comp[i];
+    if(k===main)prog[i]=dist[i]/mx;
+    else if(k>=0){const y=(i/W)|0;prog[i]=1+((ymax[k]-y)/Math.max(1,ymax[k]-ymin[k]))*(MAXP-1)}
+    else prog[i]=9}
+  return {c,x,id,base,prog};
+}
 function draw(t){
   ctx.clearRect(0,0,CW,CH);
   if(t<150){fx.style.opacity=1;return}
   fx.style.opacity=0;
-  for(const [n,st,du] of L){
-    const p=Math.min(1,Math.max(0,(t-st)/du));if(p<=0)continue;
-    const e=oc(p),dx=-(1-e)*PX*.95,head=-20+e*(CW+80),soft=90;
-    tx.globalCompositeOperation="source-over";tx.clearRect(0,0,CW,CH);
-    tx.drawImage(imgs[n],dx+PX,PY);
-    const g=tx.createLinearGradient(0,0,CW,0);
-    const a=Math.min(1,Math.max(0,(head-soft)/CW)),b=Math.min(1,Math.max(a,head/CW));
-    g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(a,"rgba(0,0,0,1)");g.addColorStop(b,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0)");
-    tx.globalCompositeOperation="destination-in";tx.fillStyle=g;tx.fillRect(0,0,CW,CH);
-    ctx.globalAlpha=Math.min(1,p*6);ctx.drawImage(tc,0,0);ctx.globalAlpha=1;
+  for(const n of ORDER){
+    const l=L[n],[st,du]=T[n],p=Math.min(1,Math.max(0,(t-st)/du));if(p<=0)continue;
+    const s=(1-Math.cos(Math.PI*p))/2*(MAXP+SOFT),o=l.id.data,b=l.base,pr=l.prog;
+    for(let i=0,j=3;i<N;i++,j+=4){const a=b[i];if(a){const v=(s-pr[i])/SOFT;o[j]=v<=0?0:v>=1?a:a*v}}
+    l.x.putImageData(l.id,0,0);ctx.drawImage(l.c,PX,PY);
   }
 }
 let started=false;
-function finish(){const t0=Date.now();setTimeout(function w(){if(window.__ready||Date.now()-t0>20000){sp.classList.add("gone");setTimeout(()=>sp.remove(),600)}else setTimeout(w,250)},4800)}
+function finish(){const t0=Date.now();setTimeout(function w(){if(window.__ready||Date.now()-t0>20000){sp.classList.add("gone");setTimeout(()=>sp.remove(),600)}else setTimeout(w,250)},(Date.now()-(+localStorage.getItem("na_last")||0)<600000)?700:4800)}
 function run(){
   if(started)return;started=true;sp.classList.add("go");
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){fx.style.opacity=1;finish();return}
@@ -234,7 +271,7 @@ function run(){
   })(t0);
   finish();
 }
-Promise.all(["navy","blue","red","gold"].map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[n]=i;ok()};i.onerror=no;i.src="ly-"+n+".png"}))).then(run).catch(()=>{started=true;sp.classList.add("go");fx.style.opacity=1;finish()});
+Promise.all(["navy","blue","red","gold"].map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[n]=i;ok()};i.onerror=no;i.src="ly-"+n+".png"}))).then(()=>{ORDER.forEach(n=>{L[n]=prep(imgs[n])});run()}).catch(()=>{started=true;sp.classList.add("go");fx.style.opacity=1;finish()});
 setTimeout(run,4000);
 })();
 </script>
@@ -276,6 +313,7 @@ async function start(){
   role=(prof&&prof.role)||localStorage.getItem("na_role")||"interviewer";
   $("who").textContent=session.user.email+" · "+role;
   if(role==="underwriter"){$("t1").classList.add("hide");$("v1").classList.add("hide");$("t2").style.flex="1";tab(2)}
+  if(!restoredOnce){restoredOnce=true;if(role!=="underwriter")restoreForm();formReady=true}
   renderDrafts();syncDrafts();
   loadCases();
 }
@@ -291,7 +329,7 @@ $("login").onclick=()=>doAuth(false);
 $("pwt").onclick=()=>{const i=$("pw"),sh=i.type==="password";i.type=sh?"text":"password";$("pwt").textContent=sh?"Hide":"Show"};
 $("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
 
-function profile(){return {name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()}}
+function profile(){const o={name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()};const ev=evid.filter(e=>e.status==="ok"&&e.ai).map(e=>({kind:e.kind,findings:e.ai}));if(ev.length)o.evidence=ev;return o}
 function stats(){return {pilotCases:cases.length,approved:cases.filter(c=>c.status==="approved").length,declined:cases.filter(c=>c.status==="declined").length}}
 
 $("go").onclick=async()=>{
@@ -301,8 +339,8 @@ $("go").onclick=async()=>{
   $("go").disabled=true;$("go").textContent="Thinking…";
   try{
     const {data,error}=await SB.functions.invoke("recommend-",{body:{profile:p,stats:stats()}});
-    if(error||!data||!data.result)throw new Error((data&&data.error)||(error&&error.message)||"No answer");
-    cur={profile:p,rec:data.result};show(cur.rec);
+    if(error||!data||!data.result)throw new Error(await whyFailed(error,data));
+    cur={profile:p,rec:data.result};show(cur.rec);saveForm();
   }catch(e){$("err").textContent="Could not get plans: "+e.message+". If you have no signal, tap “Save on this phone”."}
   finally{$("go").disabled=false;$("go").textContent="Get plan options"}
 };
@@ -337,6 +375,7 @@ async function syncDrafts(){
   if(left.length&&m())m().textContent=left.length+" not sent yet. Try again with signal.";
 }
 function clearForm(){
+  localStorage.removeItem("na_form");evid=[];renderEvid();
   ["name","phone","loc","yrs","dep","inc","pay","notes"].forEach(i=>$(i).value="");
   $("consent").checked=false;document.querySelectorAll("#risks input").forEach(x=>x.checked=false);
 }
@@ -378,15 +417,131 @@ $("lockbtn").onclick=async()=>{
 };
 refreshLockBtn();
 let hiddenAt=0;
+const LOCK_AFTER=5000;
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden)hiddenAt=Date.now();
-  else if(lockOn()&&hiddenAt&&Date.now()-hiddenAt>30000&&!$("app").classList.contains("hide"))showLock();
+  if(document.hidden){hiddenAt=Date.now();saveForm();localStorage.setItem("na_last",String(Date.now()))}
+  else if(lockOn()&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER&&!$("app").classList.contains("hide"))showLock();
 });
+window.addEventListener("pagehide",()=>{saveForm();localStorage.setItem("na_last",String(Date.now()))});
 
 // ---- Google sign-in (switch on after Google setup) ----
 const GOOGLE_ON=false;
 if(GOOGLE_ON)$("gbtn").classList.remove("hide");
 $("gbtn").onclick=()=>SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+
+// ---- remember where you were (form, results, tab, scroll) ----
+const FK="na_form";
+const FIELDS=["name","phone","biz","loc","yrs","dep","inc","incf","steady","have","momo","pay","payf","notes"];
+let formReady=false,restoredOnce=false,sentCase=false;
+function saveForm(){
+  if(!formReady||sentCase)return;
+  try{
+    const v={};FIELDS.forEach(i=>v[i]=$(i).value);
+    v.risks=[...document.querySelectorAll("#risks input:checked")].map(x=>x.value);
+    const typed=["name","phone","loc","yrs","dep","inc","pay","notes"].some(i=>v[i])||v.risks.length;
+    if(!typed&&!cur&&!evid.length){localStorage.removeItem(FK);return}
+    localStorage.setItem(FK,JSON.stringify({v,evid:evid.map(e=>({id:e.id,kind:e.kind,path:e.path,ai:e.ai,status:e.status==='ok'?'ok':'err',err:e.status==='ok'?null:'Interrupted. Remove it and take the photo again.'})),cur,tab:$("v2").classList.contains("hide")?1:2,y:window.scrollY,ts:Date.now()}));
+  }catch(e){}
+}
+function restoreForm(){
+  try{
+    const st=JSON.parse(localStorage.getItem(FK)||"null");
+    if(!st||Date.now()-st.ts>86400000)return;
+    FIELDS.forEach(i=>{if(st.v[i]!=null)$(i).value=st.v[i]});
+    document.querySelectorAll("#risks input").forEach(x=>x.checked=(st.v.risks||[]).includes(x.value));
+    evid=st.evid||[];renderEvid();
+    if(st.cur&&st.cur.rec){cur=st.cur;show(cur.rec)}
+    if(st.tab===2)tab(2);
+    setTimeout(()=>window.scrollTo(0,st.y||0),200);
+  }catch(e){}
+}
+let svT=null,scT=null;
+const later_=e=>{if(e.target.closest&&e.target.closest("#v1")){clearTimeout(svT);svT=setTimeout(saveForm,400)}};
+document.addEventListener("input",later_);document.addEventListener("change",later_);
+window.addEventListener("scroll",()=>{clearTimeout(scT);scT=setTimeout(saveForm,500)},{passive:true});
+
+// ---- real error text from the AI function + self test ----
+async function whyFailed(error,data){
+  try{if(error&&error.context&&error.context.json){const j=await error.context.json();if(j&&j.error)return String(j.error)}}catch(e){}
+  return (data&&data.error)||(error&&error.message)||"no answer";
+}
+$("selftest").onclick=async()=>{
+  const o=$("stout"),btn=$("selftest"),lines=[];btn.disabled=true;
+  const say=t=>{lines.push(t);o.textContent=lines.join("\n")};o.textContent="Testing…";
+  try{
+    const t0=Date.now();
+    const {data,error}=await SB.functions.invoke("recommend-",{body:{profile:{name:"Test",work:"Market vendor",income:"6000",incomePer:"day",canPay:"1500",payFreq:"daily"},stats:{}}});
+    if(error||!data||!data.result)throw new Error(await whyFailed(error,data));
+    say("✔ Plans: working ("+(data.result.plans||[]).length+" plans, "+Math.round((Date.now()-t0)/100)/10+"s)");
+  }catch(e){say("✘ Plans failed: "+(e.message||e))}
+  try{
+    const c=document.createElement("canvas");c.width=640;c.height=400;const x=c.getContext("2d");
+    x.fillStyle="#dfe7ee";x.fillRect(0,0,640,400);x.fillStyle="#777";x.fillRect(0,300,640,100);
+    x.fillStyle="#b33";x.fillRect(120,170,400,100);x.fillRect(200,110,240,70);
+    x.fillStyle="#222";[200,440].forEach(cx=>{x.beginPath();x.arc(cx,280,40,0,7);x.fill()});
+    x.fillStyle="#fff";x.fillRect(260,215,120,36);x.fillStyle="#000";x.font="bold 24px sans-serif";x.fillText("UAX 123A",268,242);
+    const b64=c.toDataURL("image/jpeg",.8).split(",")[1],t1=Date.now();
+    const {data,error}=await SB.functions.invoke("recommend-",{body:{mode:"photo",kind:"vehicle",image:b64,declared:{name:"Test",work:"Market vendor"}}});
+    if(error||!data||!data.result)throw new Error(await whyFailed(error,data));
+    say("✔ Photo reading: working ("+Math.round((Date.now()-t1)/100)/10+"s)\n   The AI saw: "+String(data.result.summary||"").slice(0,150));
+  }catch(e){say("✘ Photo reading failed: "+(e.message||e))}
+  btn.disabled=false;
+};
+
+// ---- photos and documents ----
+let evid=[],evKind="other";
+const KL={vehicle:"Vehicle",shop:"Shop / property",document:"Document",other:"Other"};
+function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error("Could not process the photo")),"image/jpeg",.72)};
+  img.onerror=()=>no(new Error("Could not read the photo"));img.src=u})}
+const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(b)});
+function findingsHtml(a){return (a.summary?'<div class="note">'+esc(a.summary)+'</div>':'')
+  +((a.concerns&&a.concerns.length)?'<div class="note warn">Concerns: '+a.concerns.map(x=>esc(x)).join("; ")+'</div>':'')
+  +((a.authenticity_flags&&a.authenticity_flags.length)?'<div class="note warn">Please check: '+a.authenticity_flags.map(x=>esc(x)).join("; ")+'</div>':'')
+  +(a.matches_declared==="no"?'<div class="note warn">Does not match what was declared.</div>':'')}
+function openLb(u){if(!u)return;$("lbimg").src=u;$("lbx").classList.remove("hide")}
+$("lbclose").onclick=()=>$("lbx").classList.add("hide");
+async function signed(path){try{const r=await SB.storage.from("evidence-files").createSignedUrl(path,3600);return r.data&&r.data.signedUrl}catch(e){return null}}
+function renderEvid(){
+  $("evid").innerHTML=evid.map(e=>{const a=e.ai||{};
+    return '<div class="evi"><img class="evth" data-id="'+e.id+'" alt=""'+(e.url?' src="'+e.url+'"':'')+'><div style="flex:1"><b>'+esc(KL[e.kind]||e.kind)+'</b> '
+     +(e.status==="ok"?'<span class="pill">condition: '+esc(a.condition||"unclear")+'</span>':'')
+     +(e.status==="up"?'<div class="note">Uploading…</div>':'')+(e.status==="an"?'<div class="note">The AI is reading it…</div>':'')
+     +(e.status==="err"?'<div class="err">'+esc(e.err||"Failed")+'</div>':'')
+     +findingsHtml(a)+'<button class="btn alt sm evrm" data-id="'+e.id+'" type="button">Remove</button></div></div>'}).join("");
+  document.querySelectorAll(".evrm").forEach(b=>b.onclick=async()=>{
+    const it=evid.find(x=>x.id===b.dataset.id);evid=evid.filter(x=>x.id!==b.dataset.id);
+    if(it&&it.path){try{await SB.storage.from("evidence-files").remove([it.path])}catch(e){}}
+    renderEvid();saveForm()});
+  document.querySelectorAll(".evth").forEach(async im=>{const it=evid.find(x=>x.id===im.dataset.id);if(!it)return;
+    if(!it.url&&it.path){it.url=await signed(it.path);if(it.url)im.src=it.url}
+    im.onclick=()=>openLb(it.url)});
+}
+async function addEvidence(kind,file){
+  const it={id:"e"+Date.now()+Math.floor(Math.random()*999),kind,status:"up"};evid.push(it);renderEvid();
+  try{
+    if(!navigator.onLine)throw new Error("No signal. Photos need internet. Try again when you have signal.");
+    const blob=await shrink(file);it.url=URL.createObjectURL(blob);renderEvid();
+    const {data:{session}}=await SB.auth.getSession();
+    const path=session.user.id+"/"+it.id+".jpg";
+    const up=await SB.storage.from("evidence-files").upload(path,blob,{contentType:"image/jpeg"});
+    if(up.error)throw up.error;it.path=path;it.status="an";renderEvid();
+    const b64=await toB64(blob);
+    const {data,error}=await SB.functions.invoke("recommend-",{body:{mode:"photo",kind,image:b64,declared:{name:$("name").value.trim(),work:$("biz").value}}});
+    if(error||!data||!data.result)throw new Error(await whyFailed(error,data));
+    it.ai=data.result;it.status="ok";
+    if(cur)$("err").textContent="Photo added. Tap Get plan options again to include it in the plans.";
+  }catch(e){it.status="err";it.err=e.message||"Failed"}
+  renderEvid();saveForm();
+}
+document.querySelectorAll(".evk").forEach(b=>b.onclick=()=>{evKind=b.dataset.k;$("evfile").click()});
+$("evfile").onchange=()=>{[...$("evfile").files].forEach(f=>addEvidence(evKind,f));$("evfile").value=""};
+function evHtml(c){const ev=c.evidence;if(!ev||!ev.length)return"";
+  return '<div class="evb"><b>Photos and documents ('+ev.length+')</b>'+ev.map(e=>{const a=e.ai||{};
+    return '<div class="evi"><img class="evimg" data-path="'+esc(e.path||"")+'" alt=""><div style="flex:1"><b>'+esc(KL[e.kind]||e.kind)+'</b> '+(a.condition?'<span class="pill">'+esc(a.condition)+'</span>':'')+findingsHtml(a)+'</div></div>'}).join("")
+    +'<div class="note">AI notes are preliminary and are not proof. Please verify before deciding.</div></div>'}
+async function loadThumbs(){document.querySelectorAll(".evimg").forEach(async im=>{if(im.getAttribute("src")||!im.dataset.path)return;
+  const u=await signed(im.dataset.path);if(u){im.src=u;im.onclick=()=>openLb(u)}})}
 
 function plansHtml(r,approve,id){return (r.plans||[]).map((x,i)=>'<div class="plan'+(i===0?' top':'')+'"><b>'+esc(x.name)+'</b> <span class="pill">lapse risk: '+esc(x.lapse_risk)+'</span><br>'+esc(x.product)+'<br>Cover '+money(x.cover_ugx)+' · Premium '+money(x.premium_ugx)+' / '+esc(x.frequency)+' · about '+money(x.annual_cost_ugx)+' a year<div class="note">'+esc(x.fit)+' Trade-off: '+esc(x.tradeoff)+'</div>'+(approve?'<button class="btn" data-a="approved" data-i="'+i+'" data-id="'+esc(id)+'">Approve this plan</button>':'')+'</div>').join("")}
 function outlookHtml(r){const o=r.outlook||{};return '<b>Market outlook</b><p class="note"><b>Inflation:</b> '+esc(o.inflation)+'<br><b>Economy:</b> '+esc(o.economy)+'<br><b>Pricing impact:</b> '+esc(o.pricing_note)+'<br><b>Retention assumption:</b> '+esc(o.retention_assumption)+'</p><div class="note">Outlook is from general knowledge, not live data. Verify before pricing.</div>'}
@@ -397,12 +552,13 @@ function show(r){
    +((r.flags&&r.flags.length)?'<b>Flags</b><ul>'+r.flags.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'')
    +'<p><b>Say to customer:</b> '+esc(r.customer_message)+'</p><div class="note">Illustrative pricing. Not a policy until the underwriter approves.</div>'
    +'<button class="btn" id="send">Send to underwriter</button><button class="btn alt" id="again">New interview</button><div class="err" id="serr"></div>';
-  $("send").onclick=send;$("again").onclick=()=>location.reload();el.scrollIntoView({behavior:"smooth"});
+  $("send").onclick=send;$("again").onclick=()=>{formReady=false;localStorage.removeItem(FK);location.reload()};el.scrollIntoView({behavior:"smooth"});
 }
 async function send(){
-  const {error}=await SB.from("cases").insert({consent:true,profile:cur.profile,rec:cur.rec});
+  const row={consent:true,profile:cur.profile,rec:cur.rec};const evl=evid.filter(e=>e.path).map(e=>({kind:e.kind,path:e.path,ai:e.ai||null}));if(evl.length)row.evidence=evl;
+  const {error}=await SB.from("cases").insert(row);
   if(error){$("serr").textContent="Could not save: "+error.message;return}
-  $("send").disabled=true;$("send").textContent="Sent ✓ waiting for approval";loadCases();
+  $("send").disabled=true;$("send").textContent="Sent ✓ waiting for approval";sentCase=true;localStorage.removeItem(FK);loadCases();
 }
 let pays=[];
 const PD={daily:1,weekly:7,monthly:30};
@@ -466,7 +622,7 @@ async function loadCases(){
   $("list").innerHTML=shown.map(c=>{const p=c.profile,r=c.rec||{};
     return '<div class="card"><div><b>'+esc(p.name)+'</b> · '+esc(p.work)+' <span class="pill '+esc(c.status)+'">'+esc(c.status)+(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?': '+esc(r.plans[c.chosen_plan].name):'')+'</span></div>'
     +'<div class="note">'+esc(p.location)+' · '+esc(p.phone)+' · income '+money(p.income)+'/'+esc(p.incomePer)+' · can pay '+money(p.canPay)+' '+esc(p.payFreq)+'</div>'
-    +'<p class="note">'+esc(r.summary)+'</p>'+plansHtml(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?{plans:[r.plans[c.chosen_plan]]}:r,uw&&c.status==="pending",c.id)+(uw&&c.status==="pending"?outlookHtml(r):'')
+    +'<p class="note">'+esc(r.summary)+'</p>'+evHtml(c)+plansHtml(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?{plans:[r.plans[c.chosen_plan]]}:r,uw&&c.status==="pending",c.id)+(uw&&c.status==="pending"?outlookHtml(r):'')
     +(uw&&c.status==="pending"?'<button class="btn alt" data-a="declined" data-id="'+esc(c.id)+'">Decline case</button>':'')+(c.status==="approved"?payHtml(c):'')+'</div>'}).join("");
   document.querySelectorAll("#list button[data-id]").forEach(b=>b.onclick=async()=>{
     const u={status:b.dataset.a,decided_at:new Date().toISOString()};
@@ -475,7 +631,7 @@ async function loadCases(){
     const {error}=await SB.from("cases").update(u).eq("id",b.dataset.id);
     if(error)alert("Not allowed: "+error.message);else loadCases();
   });
-  bindPay();
+  bindPay();loadThumbs();
 }
 
 // voice dictation (works in Chrome)
