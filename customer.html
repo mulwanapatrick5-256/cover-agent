@@ -6,7 +6,7 @@
 <script>window.APP_MODE="customer"</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121a33">
-<script>(function(){try{var t=localStorage.getItem("na_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
+<script>(function(){try{var t=localStorage.getItem("nc_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
 <link rel="manifest" href="customer-manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -266,7 +266,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v22 · customer app</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v23 · customer app</div>
 <script>
 (function(){
   const btn=document.getElementById("themebtn");if(!btn)return;
@@ -275,7 +275,7 @@ body{background:var(--bg)}
   const MOON=A+'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
   function apply(t){document.documentElement.setAttribute("data-theme",t);btn.innerHTML=t==="dark"?SUN:MOON;const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0e1322":"#121a33")}
   apply(document.documentElement.getAttribute("data-theme")||"light");
-  btn.onclick=()=>{const t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";try{localStorage.setItem("na_theme",t)}catch(e){}apply(t)};
+  btn.onclick=()=>{const t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";try{localStorage.setItem("nc_theme",t)}catch(e){}apply(t)};
 })();
 </script>
 <script>
@@ -326,7 +326,7 @@ function draw(t){
   }
 }
 let started=false;
-function finish(){const t0=Date.now();setTimeout(function w(){if(window.__ready||Date.now()-t0>20000){sp.classList.add("gone");setTimeout(()=>sp.remove(),600)}else setTimeout(w,250)},(Date.now()-(+localStorage.getItem("na_last")||0)<60000)?3000:4800)}
+function finish(){const t0=Date.now();setTimeout(function w(){if(window.__ready||Date.now()-t0>20000){sp.classList.add("gone");setTimeout(()=>sp.remove(),600)}else setTimeout(w,250)},(Date.now()-(+localStorage.getItem("nc_last")||0)<60000)?3000:4800)}
 function run(){
   if(started)return;started=true;sp.classList.add("go");
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){fx.style.opacity=1;finish();return}
@@ -349,7 +349,7 @@ if(typeof supabase==="undefined"){
   a.innerHTML='<b>Could not load the sign-in system.</b><p class="note">Check your internet connection, then try again.</p><button class="btn" onclick="location.reload()">Try again</button>';
   window.__ready=true;throw new Error("library missing");
 }
-const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a");
+const SB=supabase.createClient("https://wlfgduevhofdzcfxuafv.supabase.co","sb_publishable_KwCaMPA5J5TEWD4hAhdUNQ_KF0Kv06a",{auth:{storageKey:"nc-auth"}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"UGX "+Number(n||0).toLocaleString();
@@ -365,7 +365,7 @@ $("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};$("t3").oncl
 function tab(n){["v1","v2","v3"].forEach((v,k)=>$(v).classList.toggle("hide",n!==k+1));["t1","t2","t3"].forEach((t,k)=>$(t).classList.toggle("on",n===k+1))}
 
 let offlineMode=false,lockShown=false;
-function readStored(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k));if(v&&v.user)return v}}}catch(e){}return null}
+function readStored(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==="nc-auth"){const v=JSON.parse(localStorage.getItem(k));if(v&&v.user)return v}}}catch(e){}return null}
 async function start(){
   offlineMode=false;
   let session=null;
@@ -375,8 +375,8 @@ async function start(){
   if(lockOn()&&!lockShown){lockShown=true;showLock()}
   $("auth").classList.add("hide");$("authwrap").classList.add("hide");$("app").classList.remove("hide");
   let prof=null;try{const r=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();prof=r.data}catch(e){}
-  if(prof&&prof.role)localStorage.setItem("na_role",prof.role);
-  role=(prof&&prof.role)||localStorage.getItem("na_role")||"interviewer";
+  if(prof&&prof.role)localStorage.setItem("nc_role",prof.role);
+  role=(prof&&prof.role)||localStorage.getItem("nc_role")||"interviewer";
   userEmail=session.user.email;$("who").textContent=session.user.email+" · "+role;
   const MODE=window.APP_MODE||"staff";
   if((MODE==="customer"&&role!=="customer")||(MODE==="staff"&&role==="customer")){
@@ -384,7 +384,7 @@ async function start(){
     $("app").classList.add("hide");$("authwrap").classList.remove("hide");$("auth").classList.remove("hide");
     $("auth").innerHTML='<b>'+(cust?"This is the staff app":"This is the customer app")+'</b><p class="note">'+(cust?"You have a customer account. Please open the customer app to see your cover and make claims.":"You have a staff account. Please open the staff app.")+'</p><button class="btn" id="wrongopen" type="button">'+(cust?"Open the customer app":"Open the staff app")+'</button><button class="btn alt" id="wrongout" type="button">Sign out</button>';
     $("wrongopen").onclick=()=>{location.href=cust?"customer.html":"index.html"};
-    $("wrongout").onclick=async()=>{try{await SB.auth.signOut()}catch(e){}localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
+    $("wrongout").onclick=async()=>{try{await SB.auth.signOut()}catch(e){}localStorage.removeItem("nc_lock");localStorage.removeItem("nc_role");location.reload()};
     return;
   }
   if(role==="underwriter"){$("t1").classList.add("hide");$("t3").classList.remove("hide");$("v1").classList.add("hide");tab(2)}
@@ -407,7 +407,7 @@ async function doAuth(signup){
 }
 $("login").onclick=()=>doAuth(false);
 $("pwt").onclick=()=>{const i=$("pw"),sh=i.type==="password";i.type=sh?"text":"password";$("pwt").textContent=sh?"Hide":"Show"};
-$("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
+$("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("nc_lock");localStorage.removeItem("nc_role");location.reload()};
 
 function profile(){const o={name:$("name").value.trim(),phone:$("phone").value.trim(),email:$("email").value.trim().toLowerCase(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()};const ev=evid.filter(e=>e.status==="ok"&&e.ai).map(e=>({kind:e.kind,findings:e.ai}));if(ev.length)o.evidence=ev;return o}
 function stats(){return {pilotCases:cases.length,approved:cases.filter(c=>c.status==="approved").length,declined:cases.filter(c=>c.status==="declined").length}}
@@ -426,7 +426,7 @@ $("go").onclick=async()=>{
 };
 
 // ---- works offline: save interviews on the phone, send later ----
-const DK="na_drafts";
+const DK="nc_drafts";
 const getDrafts=()=>{try{return JSON.parse(localStorage.getItem(DK)||"[]")}catch(e){return[]}};
 const setDrafts=a=>localStorage.setItem(DK,JSON.stringify(a));
 function renderDrafts(){
@@ -455,7 +455,7 @@ async function syncDrafts(){
   if(left.length&&m())m().textContent=left.length+" not sent yet. Try again with signal.";
 }
 function clearForm(){
-  localStorage.removeItem("na_form");evid=[];renderEvid();
+  localStorage.removeItem("nc_form");evid=[];renderEvid();
   ["name","phone","email","loc","yrs","dep","inc","pay","notes"].forEach(i=>$(i).value="");
   $("consent").checked=false;document.querySelectorAll("#risks input").forEach(x=>x.checked=false);
 }
@@ -472,7 +472,7 @@ window.addEventListener("offline",()=>$("off").classList.remove("hide"));
 if(!navigator.onLine)$("off").classList.remove("hide");
 
 // ---- fingerprint / face lock (this phone only) ----
-const LK="na_lock";
+const LK="nc_lock";
 const lockOn=()=>!!localStorage.getItem(LK);
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
@@ -484,7 +484,7 @@ async function unlock(){
   }catch(e){$("lockmsg").textContent="Could not unlock. Please try again."}
 }
 $("unlock").onclick=unlock;
-$("lockout").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem(LK);localStorage.removeItem("na_role");location.reload()};
+$("lockout").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem(LK);localStorage.removeItem("nc_role");location.reload()};
 function refreshLockBtn(){$("lockbtn").textContent=lockOn()?"Turn off fingerprint / face lock":"Turn on fingerprint / face lock"}
 $("lockbtn").onclick=async()=>{
   if(lockOn()){localStorage.removeItem(LK);refreshLockBtn();return}
@@ -499,10 +499,10 @@ refreshLockBtn();
 let hiddenAt=0;
 const LOCK_AFTER=5000;
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){hiddenAt=Date.now();saveForm();localStorage.setItem("na_last",String(Date.now()))}
+  if(document.hidden){hiddenAt=Date.now();saveForm();localStorage.setItem("nc_last",String(Date.now()))}
   else if(lockOn()&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER&&!$("app").classList.contains("hide"))showLock();
 });
-window.addEventListener("pagehide",()=>{saveForm();localStorage.setItem("na_last",String(Date.now()))});
+window.addEventListener("pagehide",()=>{saveForm();localStorage.setItem("nc_last",String(Date.now()))});
 
 // ---- Google sign-in (switch on after Google setup) ----
 const GOOGLE_ON=false;
@@ -510,7 +510,7 @@ if(GOOGLE_ON)$("gbtn").classList.remove("hide");
 $("gbtn").onclick=()=>SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
 
 // ---- remember where you were (form, results, tab, scroll) ----
-const FK="na_form";
+const FK="nc_form";
 const FIELDS=["name","phone","email","biz","loc","yrs","dep","inc","incf","steady","have","momo","pay","payf","notes"];
 let formReady=false,restoredOnce=false,sentCase=false;
 function saveForm(){
