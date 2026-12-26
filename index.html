@@ -164,6 +164,13 @@ body{background:var(--bg)}
 .rmodal.hide{display:none}
 .rbox{background:var(--card);color:var(--tx);border-radius:14px;padding:12px;max-width:420px;width:100%;height:max-content}
 .rbox img{width:100%;display:block;border-radius:8px;border:1px solid var(--bd)}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+.cthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cth{position:relative}
+.cth img,.climg{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);background:var(--bg);display:block}
+.cth button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#c4152b;color:#fff;font-size:12px;padding:0}
+.warnl{color:var(--warn)}
+.cdec{margin-top:6px}
 </style>
 </head>
 <body>
@@ -187,12 +194,14 @@ body{background:var(--bg)}
 </div>
 
 <div id="app" class="hide">
-  <div class="tabs"><button id="t1" class="on">Interview</button><button id="t2">Cases</button></div>
+  <div class="tabs" id="stabs"><button id="t1" class="on">Interview</button><button id="t2">Cases</button><button id="t3" class="hide">Claims</button></div>
 
   <div id="v1">
     <div class="card">
       <label>Name</label><div class="wf"><input id="name"><button class="mic" data-t="name" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4M8 22h8"/></svg></button></div>
       <label>Phone (MoMo number)</label><input id="phone" inputmode="tel">
+      <label>Customer email (optional)</label><input id="email" type="email" autocomplete="off">
+      <div class="note">The customer uses this email to sign in to their own app and see their cover.</div>
       <label>Type of work</label>
       <select id="biz"><option>Market vendor</option><option>Boda boda rider</option><option>Border trader</option><option>Salon / barber</option><option>Food seller</option><option>Small shop owner</option><option>Farmer / produce seller</option><option>Other</option></select>
       <label>Where do you work?</label><div class="wf"><input id="loc"><button class="mic" data-t="loc" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4M8 22h8"/></svg></button></div>
@@ -226,6 +235,29 @@ body{background:var(--bg)}
   </div>
 
   <div id="v2" class="hide"><div id="ret"></div><div id="flt" class="tabs hide"></div><div id="list"><div class="note">No cases yet.</div></div></div>
+  <div id="v3" class="hide"><div id="cflt" class="tabs"></div><div id="clist"><div class="note">No claims yet.</div></div></div>
+  <div id="cv" class="hide">
+    <div class="tabs"><button id="ct1" class="on">My cover</button><button id="ct2">Claims</button></div>
+    <div id="cv1"></div>
+    <div id="cv2" class="hide">
+      <div class="card"><b>Make a claim</b>
+        <label>Which policy?</label><select id="clcase"></select>
+        <label>What happened?</label>
+        <select id="clkind"><option value="health">Illness or injury (medical)</option><option value="accident">Accident (vehicle or property)</option><option value="other">Something else</option></select>
+        <label>Tell us in your own words</label><textarea id="cldesc" rows="3"></textarea>
+        <label>Photos and documents (up to 5)</label>
+        <div class="note">Medical forms, receipts, or photos of the damage.</div>
+        <div class="row"><button class="btn alt sm" id="clcam" type="button">Take photo</button><button class="btn alt sm" id="clup" type="button">Upload</button></div>
+        <input type="file" id="clfcam" accept="image/*" capture="environment" class="hide">
+        <input type="file" id="clffile" accept="image/*" multiple class="hide">
+        <div id="clthumbs" class="cthumbs"></div>
+        <button class="btn" id="clsend" type="button">Send claim</button>
+        <div class="err" id="clerr"></div>
+        <div class="note">The AI makes a first look only. A person at the insurer decides your claim.</div>
+      </div>
+      <div id="clmine"></div>
+    </div>
+  </div>
   <button class="btn alt" id="lockbtn">Turn on fingerprint / face lock</button>
   <div class="note" style="text-align:center;margin-top:4px">Uses what your phone offers: fingerprint, face unlock or screen lock.</div>
   <button class="btn alt" id="selftest">Test AI connection</button>
@@ -233,7 +265,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v20 · receipts + dark mode-in</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v22 · staff app</div>
 <script>
 (function(){
   const btn=document.getElementById("themebtn");if(!btn)return;
@@ -328,8 +360,8 @@ function renderFlt(){const f=$("flt");if(role!=="underwriter"){f.classList.add("
   f.innerHTML=items.map(([k,l])=>'<button class="'+(flt===k?"on":"")+'" data-k="'+k+'">'+l+'</button>').join("");
   f.querySelectorAll("button").forEach(b=>b.onclick=()=>{flt=b.dataset.k;loadCases()})}
 $("risks").innerHTML=["Fire","Theft","Sickness","Accident","Stock loss","Bad weather","Death in family"].map(r=>'<label><input type="checkbox" value="'+r+'">'+r+'</label>').join("");
-$("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};
-function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);$("t1").classList.toggle("on",n===1);$("t2").classList.toggle("on",n===2)}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};$("t3").onclick=async()=>{tab(3);await loadCases();loadClaims()};
+function tab(n){["v1","v2","v3"].forEach((v,k)=>$(v).classList.toggle("hide",n!==k+1));["t1","t2","t3"].forEach((t,k)=>$(t).classList.toggle("on",n===k+1))}
 
 let offlineMode=false,lockShown=false;
 function readStored(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k));if(v&&v.user)return v}}}catch(e){}return null}
@@ -345,10 +377,24 @@ async function start(){
   if(prof&&prof.role)localStorage.setItem("na_role",prof.role);
   role=(prof&&prof.role)||localStorage.getItem("na_role")||"interviewer";
   userEmail=session.user.email;$("who").textContent=session.user.email+" · "+role;
-  if(role==="underwriter"){$("t1").classList.add("hide");$("v1").classList.add("hide");$("t2").style.flex="1";tab(2)}
+  const MODE=window.APP_MODE||"staff";
+  if((MODE==="customer"&&role!=="customer")||(MODE==="staff"&&role==="customer")){
+    const cust=role==="customer";
+    $("app").classList.add("hide");$("authwrap").classList.remove("hide");$("auth").classList.remove("hide");
+    $("auth").innerHTML='<b>'+(cust?"This is the staff app":"This is the customer app")+'</b><p class="note">'+(cust?"You have a customer account. Please open the customer app to see your cover and make claims.":"You have a staff account. Please open the staff app.")+'</p><button class="btn" id="wrongopen" type="button">'+(cust?"Open the customer app":"Open the staff app")+'</button><button class="btn alt" id="wrongout" type="button">Sign out</button>';
+    $("wrongopen").onclick=()=>{location.href=cust?"customer.html":"index.html"};
+    $("wrongout").onclick=async()=>{try{await SB.auth.signOut()}catch(e){}localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
+    return;
+  }
+  if(role==="underwriter"){$("t1").classList.add("hide");$("t3").classList.remove("hide");$("v1").classList.add("hide");tab(2)}
+  if(role==="customer"){
+    ["stabs","v1","v2","v3","selftest","stout"].forEach(i=>$(i).classList.add("hide"));
+    $("cv").classList.remove("hide");restoredOnce=true;formReady=true;
+    await loadCustomer();return;
+  }
   if(!restoredOnce){restoredOnce=true;if(role!=="underwriter")restoreForm();formReady=true}
   renderDrafts();syncDrafts();
-  loadCases();
+  if(role==="underwriter")loadCases().then(()=>loadClaims());else loadCases();
 }
 async function doAuth(signup){
   $("aerr").textContent="";
@@ -362,7 +408,7 @@ $("login").onclick=()=>doAuth(false);
 $("pwt").onclick=()=>{const i=$("pw"),sh=i.type==="password";i.type=sh?"text":"password";$("pwt").textContent=sh?"Hide":"Show"};
 $("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
 
-function profile(){const o={name:$("name").value.trim(),phone:$("phone").value.trim(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()};const ev=evid.filter(e=>e.status==="ok"&&e.ai).map(e=>({kind:e.kind,findings:e.ai}));if(ev.length)o.evidence=ev;return o}
+function profile(){const o={name:$("name").value.trim(),phone:$("phone").value.trim(),email:$("email").value.trim().toLowerCase(),work:$("biz").value,location:$("loc").value.trim(),years:$("yrs").value,dependents:$("dep").value,income:$("inc").value,incomePer:$("incf").value,steady:$("steady").value,risks:[...document.querySelectorAll("#risks input:checked")].map(x=>x.value),existing:$("have").value,momo:$("momo").value,canPay:$("pay").value,payFreq:$("payf").value,notes:$("notes").value.trim()};const ev=evid.filter(e=>e.status==="ok"&&e.ai).map(e=>({kind:e.kind,findings:e.ai}));if(ev.length)o.evidence=ev;return o}
 function stats(){return {pilotCases:cases.length,approved:cases.filter(c=>c.status==="approved").length,declined:cases.filter(c=>c.status==="declined").length}}
 
 $("go").onclick=async()=>{
@@ -409,7 +455,7 @@ async function syncDrafts(){
 }
 function clearForm(){
   localStorage.removeItem("na_form");evid=[];renderEvid();
-  ["name","phone","loc","yrs","dep","inc","pay","notes"].forEach(i=>$(i).value="");
+  ["name","phone","email","loc","yrs","dep","inc","pay","notes"].forEach(i=>$(i).value="");
   $("consent").checked=false;document.querySelectorAll("#risks input").forEach(x=>x.checked=false);
 }
 $("later").onclick=()=>{
@@ -464,7 +510,7 @@ $("gbtn").onclick=()=>SB.auth.signInWithOAuth({provider:"google",options:{redire
 
 // ---- remember where you were (form, results, tab, scroll) ----
 const FK="na_form";
-const FIELDS=["name","phone","biz","loc","yrs","dep","inc","incf","steady","have","momo","pay","payf","notes"];
+const FIELDS=["name","phone","email","biz","loc","yrs","dep","inc","incf","steady","have","momo","pay","payf","notes"];
 let formReady=false,restoredOnce=false,sentCase=false;
 function saveForm(){
   if(!formReady||sentCase)return;
@@ -631,6 +677,150 @@ function retHtml(){
   return '<div class="card"><b>Retention</b><div class="row stats"><div><span class="big2 st-active">'+a+'</span>Active</div><div><span class="big2 st-atrisk">'+r+'</span>At risk</div><div><span class="big2 st-lapsed">'+l+'</span>Lapsed</div><div><span class="big2">'+rate+'%</span>Collected</div></div>'
    +'<div class="note">Collected '+money(paid)+' of '+money(exp)+' due. Status rules are illustrative: Active = within one payment period; At risk = up to 14 days behind (60 for monthly); Lapsed = beyond that. The insurer sets the real grace rules.</div></div>';
 }
+// ---- customer app + claims ----
+let myClaims=[],allClaims=[],cflt="submitted",cph=[];
+const CST={submitted:"Received",in_review:"In review",needs_info:"Needs more info",approved:"Approved",rejected:"Not approved"};
+const KC={health:"Medical claim",accident:"Accident claim",other:"Other claim"};
+const fdate=d=>{try{return new Date(d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return String(d||"")}};
+async function signedIn(bucket,path){try{const r=await SB.storage.from(bucket).createSignedUrl(path,3600);return r.data&&r.data.signedUrl}catch(e){return null}}
+function rewardInfo(c,i){
+  const pd=PD[i.pl.frequency]||1,start=new Date(c.decided_at||c.created_at);
+  const days=Math.max(0,Math.floor((Date.now()-start)/86400000)),due=Math.floor(days/pd)+1,per=new Array(due).fill(0);
+  i.mine.forEach(x=>{const k=Math.floor((new Date(x.paid_on)-start)/86400000/pd);per[Math.min(due-1,Math.max(0,k))]+=Number(x.amount)});
+  let k=due-1;if(per[k]<i.prem)k--;
+  let streak=0;while(k>=0&&per[k]>=i.prem){streak++;k--}
+  const paid=i.paid;
+  return {streak,points:Math.floor(paid/100),tier:paid>=50000?"Gold":paid>=10000?"Silver":"Bronze",year:Math.round(i.prem*365/pd),
+    unit:({daily:"days",weekly:"weeks",monthly:"months"})[i.pl.frequency]||"periods",next:new Date(start.getTime()+due*pd*86400000)};
+}
+function coverCard(c){
+  if(c.status!=="approved"){
+    const pend=c.status==="pending";
+    return '<div class="card"><b>Your application</b> <span class="pill '+esc(c.status)+'">'+(pend?"Under review":"Not approved")+'</span><p class="note">'+(pend?"We are reviewing your application. Your plan will appear here once it is approved.":"Your application was not approved. Please speak to your agent.")+'</p></div>';
+  }
+  const i=payInfo(c);if(!i)return"";
+  const w=rewardInfo(c,i);
+  const hist=i.mine.slice(0,8).map(x=>'<div class="row2"><span>'+esc(fdate(x.paid_on))+' · '+money(x.amount)+' · '+esc(METH[x.method]||x.method)+'</span><button class="btn alt sm rv" data-p="'+esc(x.id)+'" data-c="'+esc(c.id)+'" type="button">Receipt</button></div>').join("")||'<div class="note">No payments recorded yet.</div>';
+  return '<div class="card"><b>'+esc(i.pl.name)+'</b> <span class="pill st-'+i.st+'">'+STL[i.st]+'</span><div class="note">'+esc(i.pl.product)+'</div>'
+   +'<p>Cover <b>'+money(i.pl.cover_ugx)+'</b><br>Premium <b>'+money(i.prem)+'</b> / '+esc(i.pl.frequency)+'</p>'
+   +'<div class="note">Paid '+money(i.paid)+' of '+money(i.expected)+' due so far · '+(i.paid>=i.expected?'Next payment: '+esc(fdate(w.next)):'Payment due now')+'</div>'
+   +'<div class="pay"><b>Savings and rewards</b> <span class="note">(illustrative)</span><div class="row stats"><div><span class="big2">'+w.streak+'</span>'+esc(w.unit)+' in a row</div><div><span class="big2">'+w.points+'</span>points</div><div><span class="big2">'+esc(w.tier)+'</span>level</div></div>'
+   +'<div class="note">Paid so far: '+money(i.paid)+'. If you keep paying, you will have paid about '+money(w.year)+' in 12 months. Real rewards are set by the insurer.</div></div>'
+   +'<div class="pay"><b>Your payments</b>'+hist+'</div></div>';
+}
+function renderCover(){
+  $("cv1").innerHTML=cases.map(coverCard).join("")||'<div class="card note">No policy yet. Your agent will set this up with you.</div>';
+  document.querySelectorAll(".rv").forEach(b=>b.onclick=()=>{const c=cases.find(x=>x.id===b.dataset.c),pay=pays.find(x=>x.id===b.dataset.p);if(c&&pay)showReceipt(c,pay)});
+  const ap=cases.filter(c=>c.status==="approved"),sel=$("clcase"),keep=sel.value;
+  sel.innerHTML=ap.map(c=>{const i=payInfo(c);return '<option value="'+esc(c.id)+'">'+esc(i?i.pl.name+" · "+i.pl.product:"Policy")+'</option>'}).join("")||'<option value="">No approved policy yet</option>';
+  if(keep)sel.value=keep;
+}
+function renderMyClaims(){
+  $("clmine").innerHTML=myClaims.length?'<div class="note" style="margin:6px 2px"><b>Your claims</b></div>'+myClaims.map(cl=>{
+    const c=cases.find(x=>x.id===cl.case_id),i=c&&payInfo(c);
+    return '<div class="card"><div><b>'+esc(KC[cl.kind]||cl.kind)+'</b> <span class="pill">'+esc(CST[cl.status]||cl.status)+'</span></div><div class="note">'+esc(fdate(cl.created_at))+(i?' · '+esc(i.pl.name):'')+'</div><p class="note">'+esc(cl.description||"")+'</p>'+(cl.decision_note?'<div class="note"><b>Message from the claims team:</b> '+esc(cl.decision_note)+'</div>':'')+'</div>';
+  }).join(""):'<div class="note" style="margin:6px 2px">No claims yet.</div>';
+}
+async function loadCustomer(){
+  try{
+    const [c,p,cl]=await Promise.all([SB.from("cases").select("*").order("created_at",{ascending:false}),SB.from("payments").select("*").order("paid_on",{ascending:false}),SB.from("claims").select("*").order("created_at",{ascending:false})]);
+    cases=c.data||[];pays=p.data||[];myClaims=cl.data||[];
+  }catch(e){}
+  renderCover();renderMyClaims();
+}
+function ctab(n){$("cv1").classList.toggle("hide",n!==1);$("cv2").classList.toggle("hide",n!==2);$("ct1").classList.toggle("on",n===1);$("ct2").classList.toggle("on",n===2)}
+$("ct1").onclick=()=>ctab(1);$("ct2").onclick=()=>ctab(2);
+function renderCph(){
+  $("clthumbs").innerHTML=cph.map((x,n)=>'<div class="cth"><img src="'+x.url+'" alt=""><button type="button" data-rm="'+n+'">✕</button></div>').join("");
+  $("clthumbs").querySelectorAll("button").forEach(b=>b.onclick=()=>{URL.revokeObjectURL(cph[+b.dataset.rm].url);cph.splice(+b.dataset.rm,1);renderCph()});
+}
+async function addCph(files){
+  for(const f of files){if(cph.length>=5){$("clerr").textContent="Up to 5 photos.";break}
+    try{const blob=await shrink(f);cph.push({blob,url:URL.createObjectURL(blob)})}catch(e){$("clerr").textContent="Could not read that photo."}}
+  renderCph();
+}
+$("clcam").onclick=()=>$("clfcam").click();$("clup").onclick=()=>$("clffile").click();
+$("clfcam").onchange=()=>{addCph([...$("clfcam").files]);$("clfcam").value=""};
+$("clffile").onchange=()=>{addCph([...$("clffile").files]);$("clffile").value=""};
+$("clsend").onclick=async()=>{
+  const caseId=$("clcase").value,kind=$("clkind").value,desc=$("cldesc").value.trim(),err=$("clerr");err.textContent="";
+  if(!caseId){err.textContent="You need an approved policy to make a claim.";return}
+  if(!desc&&!cph.length){err.textContent="Please describe what happened or add a photo.";return}
+  if(!navigator.onLine){err.textContent="No internet. Please try again when you have signal.";return}
+  const btn=$("clsend");btn.disabled=true;btn.textContent="Checking your photos…";
+  try{
+    const {data:{session}}=await SB.auth.getSession(),uid=session.user.id,cid=newId();
+    const c=cases.find(x=>x.id===caseId),i=c&&payInfo(c),items=[];
+    for(let n=0;n<cph.length;n++){
+      let ai=null;
+      try{
+        const b64=await toB64(cph[n].blob);
+        const {data,error}=await SB.functions.invoke("recommend-",{body:{mode:"photo",kind:kind==="health"?"document":kind==="accident"?"vehicle":"other",image:b64,declared:{claim_type:kind,description:desc,policy:i?i.pl.name:""}}});
+        if(!error&&data&&data.result)ai=data.result;
+      }catch(e){}
+      const path=uid+"/"+cid+"/"+n+".jpg";
+      const up=await SB.storage.from("claim-files").upload(path,cph[n].blob,{contentType:"image/jpeg"});
+      if(up.error)throw up.error;
+      items.push({path,ai});
+    }
+    btn.textContent="Sending…";
+    let overall=null;
+    try{
+      const {data,error}=await SB.functions.invoke("recommend-",{body:{mode:"claim",kind,description:desc,policy:i?{plan:i.pl.name,product:i.pl.product,cover_ugx:i.pl.cover_ugx}:{},findings:items.map(x=>x.ai).filter(Boolean)}});
+      if(!error&&data&&data.result)overall=data.result;
+    }catch(e){}
+    const r=await SB.from("claims").insert({id:cid,case_id:caseId,kind,description:desc,files:items.map(x=>x.path),ai_analysis:{items,overall}});
+    if(r.error)throw r.error;
+    cph.forEach(x=>URL.revokeObjectURL(x.url));cph=[];renderCph();$("cldesc").value="";
+    err.textContent="";await loadCustomer();alert("Your claim was sent. We will update you here.");
+  }catch(e){err.textContent="Could not send: "+(e.message||e)}
+  btn.disabled=false;btn.textContent="Send claim";
+};
+
+// ---- underwriter: claims review ----
+function claimCard(cl){
+  const c=cases.find(x=>x.id===cl.case_id)||{},p=c.profile||{},i=c.id?payInfo(c):null,a=cl.ai_analysis||{},o=a.overall||{};
+  const open=["submitted","in_review","needs_info"].includes(cl.status);
+  return '<div class="card"><div><b>'+esc(p.name||"Customer")+'</b> · '+esc(KC[cl.kind]||cl.kind)+' <span class="pill">'+esc(CST[cl.status]||cl.status)+'</span></div>'
+   +'<div class="note">'+esc(p.phone||"")+(i?' · '+esc(i.pl.name)+' · cover '+money(i.pl.cover_ugx)+' · '+STL[i.st]:'')+' · '+esc(fdate(cl.created_at))+'</div>'
+   +'<p>'+esc(cl.description||"(no description)")+'</p>'
+   +'<div class="cthumbs">'+(cl.files||[]).map(f=>'<img class="climg" data-path="'+esc(f)+'" alt="">').join("")+'</div>'
+   +(o.summary?'<div class="pay"><b>AI first look (preliminary)</b><div class="note">'+esc(o.summary)+'</div>'
+     +(o.possible_causes&&o.possible_causes.length?'<div class="note"><b>Possible causes:</b> '+o.possible_causes.map(x=>esc(x.cause)+' ('+esc(x.likelihood)+')').join("; ")+'</div>':'')
+     +'<div class="note"><b>Matches the customer’s story:</b> '+esc(o.consistent_with_description||"unclear")+'</div>'
+     +(o.red_flags&&o.red_flags.length?'<div class="note warnl"><b>Red flags:</b> '+o.red_flags.map(esc).join("; ")+'</div>':'')
+     +(o.verify&&o.verify.length?'<div class="note"><b>Please verify:</b> '+o.verify.map(esc).join("; ")+'</div>':'')
+     +'<div class="note">The AI cannot prove a document is genuine. You decide.</div></div>':'<div class="note">No AI summary was made for this claim.</div>')
+   +(a.items||[]).map((it,n)=>it.ai?'<div class="pay"><b>Photo '+(n+1)+'</b>'+findingsHtml(it.ai)+'</div>':'').join("")
+   +(cl.decision_note&&!open?'<div class="note"><b>Your message:</b> '+esc(cl.decision_note)+'</div>':'')
+   +(open?'<div class="pay"><textarea id="cn-'+esc(cl.id)+'" rows="2" placeholder="Message to the customer (needed to reject or ask for more)">'+esc(cl.decision_note||"")+'</textarea>'
+     +'<div class="row"><button class="btn alt sm cdec" data-id="'+esc(cl.id)+'" data-s="in_review" type="button">Mark in review</button><button class="btn alt sm cdec" data-id="'+esc(cl.id)+'" data-s="needs_info" type="button">Ask for more</button></div>'
+     +'<div class="row"><button class="btn sm cdec" data-id="'+esc(cl.id)+'" data-s="approved" type="button">Approve claim</button><button class="btn alt sm cdec" data-id="'+esc(cl.id)+'" data-s="rejected" type="button">Reject claim</button></div></div>':'')
+   +'</div>';
+}
+function renderClaims(){
+  const n=s=>allClaims.filter(c=>c.status===s).length;
+  $("t3").textContent="Claims ("+n("submitted")+" new)";
+  const items=[["submitted","New ("+n("submitted")+")"],["in_review","In review ("+n("in_review")+")"],["needs_info","Info ("+n("needs_info")+")"],["approved","Approved"],["rejected","Rejected"],["all","All"]];
+  $("cflt").innerHTML=items.map(([k,l])=>'<button class="'+(cflt===k?"on":"")+'" data-k="'+k+'" style="font-size:12px;padding:8px 2px">'+l+'</button>').join("");
+  $("cflt").querySelectorAll("button").forEach(b=>b.onclick=()=>{cflt=b.dataset.k;renderClaims()});
+  const shown=cflt==="all"?allClaims:allClaims.filter(c=>c.status===cflt);
+  $("clist").innerHTML=shown.length?shown.map(claimCard).join(""):'<div class="note">No claims here.</div>';
+  document.querySelectorAll("#clist .climg").forEach(async im=>{const u=await signedIn("claim-files",im.dataset.path);if(u){im.src=u;im.onclick=()=>openLb(u)}});
+  document.querySelectorAll(".cdec").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.id,st=b.dataset.s,note=($("cn-"+id).value||"").trim();
+    if((st==="needs_info"||st==="rejected")&&!note){alert("Please write a short message to the customer first.");return}
+    const {data:{user}}=await SB.auth.getUser();
+    const r=await SB.from("claims").update({status:st,decision_note:note||null,decided_by:user.id,decided_at:new Date().toISOString()}).eq("id",id);
+    if(r.error){alert("Could not save: "+r.error.message);return}
+    loadClaims();
+  });
+}
+async function loadClaims(){
+  try{const r=await SB.from("claims").select("*").order("created_at",{ascending:false});allClaims=r.data||[]}catch(e){}
+  renderClaims();
+}
+
 // ---- digital receipts ----
 let userEmail="";
 const RECEIPT_NOTE="NileActuary AI prototype. Demo receipt, not an official insurance receipt.";
@@ -645,7 +835,7 @@ function buildReceipt(c,pay){
   const i=payInfo(c);pays=saved;
   const p=c.profile||{},d=pay.paid_on||new Date().toISOString().slice(0,10);
   const R={no:recNo(pay.id,d),date:d,name:p.name||"",phone:p.phone||"",plan:i?i.pl.name:"",product:i?i.pl.product:"",premium:i?i.prem:0,freq:i?i.pl.frequency:"",
-    amount:Number(pay.amount),method:METH[pay.method]||pay.method||"",paid:i?i.paid:Number(pay.amount),expected:i?i.expected:0,status:i?STL[i.st]:"",stKey:i?i.st:"",by:userEmail};
+    amount:Number(pay.amount),method:METH[pay.method]||pay.method||"",paid:i?i.paid:Number(pay.amount),expected:i?i.expected:0,status:i?STL[i.st]:"",stKey:i?i.st:"",by:role==="customer"?"":userEmail};
   R.text="NileActuary AI receipt "+R.no+": UGX "+R.amount.toLocaleString()+" received from "+R.name+" on "+d+" ("+R.method+") for "+R.plan+". Paid to date: UGX "+R.paid.toLocaleString()+". Thank you.";
   return R;
 }
