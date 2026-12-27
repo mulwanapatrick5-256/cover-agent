@@ -171,6 +171,8 @@ body{background:var(--bg)}
 .cth button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#c4152b;color:#fff;font-size:12px;padding:0}
 .warnl{color:var(--warn)}
 .cdec{margin-top:6px}
+.linkb{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;margin-top:8px;width:100%;padding:8px}
+.okm{color:var(--tx)!important}
 </style>
 </head>
 <body>
@@ -190,7 +192,9 @@ body{background:var(--bg)}
   <label>Password (6+ characters)</label><div class="wf"><input id="pw" type="password" autocomplete="current-password"><button class="eye" id="pwt" type="button" aria-label="Show or hide password">Show</button></div>
   <button class="btn" id="login">Sign in</button>
   <button class="btn alt hide" id="gbtn">Continue with Google</button>
+  <button class="btn alt sm" id="forgot" type="button">Forgot password?</button>
   <div class="err" id="aerr"></div>
+  <button class="linkb" id="fresh" type="button">Start afresh on this phone</button>
 </div>
 
 <div id="app" class="hide">
@@ -265,7 +269,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v22 · staff app</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v24 · staff app</div>
 <script>
 (function(){
   const btn=document.getElementById("themebtn");if(!btn)return;
@@ -371,6 +375,7 @@ async function start(){
   try{const r=await SB.auth.getSession();session=r.data&&r.data.session}catch(e){}
   if(!session){const st=readStored();if(st&&st.user){session={user:st.user};offlineMode=true;$("off").classList.remove("hide");setTimeout(()=>{if(offlineMode)start()},20000)}}
   if(!session){$("auth").classList.remove("hide");$("authwrap").classList.remove("hide");$("app").classList.add("hide");return}
+  if(recovering){showReset();return}
   if(lockOn()&&!lockShown){lockShown=true;showLock()}
   $("auth").classList.add("hide");$("authwrap").classList.add("hide");$("app").classList.remove("hide");
   let prof=null;try{const r=await SB.from("profiles").select("role").eq("id",session.user.id).maybeSingle();prof=r.data}catch(e){}
@@ -820,6 +825,45 @@ async function loadClaims(){
   try{const r=await SB.from("claims").select("*").order("created_at",{ascending:false});allClaims=r.data||[]}catch(e){}
   renderClaims();
 }
+
+// ---- forgot password, set a new password, start afresh ----
+let recovering=/type=recovery/.test(location.hash);
+try{SB.auth.onAuthStateChange(evt=>{if(evt==="PASSWORD_RECOVERY"){recovering=true;showReset()}})}catch(e){}
+function showReset(){
+  $("app").classList.add("hide");$("lock").classList.add("hide");
+  $("authwrap").classList.remove("hide");$("auth").classList.remove("hide");
+  $("auth").innerHTML='<b>Set a new password</b><label>New password (6+ characters)</label><div class="wf"><input id="np1" type="password" autocomplete="new-password"><button class="eye" id="npt" type="button">Show</button></div><label>Type it again</label><input id="np2" type="password" autocomplete="new-password"><button class="btn" id="npsave" type="button">Save new password</button><div class="err" id="nperr"></div>';
+  $("npt").onclick=()=>{const sh=$("np1").type==="password";$("np1").type=sh?"text":"password";$("np2").type=sh?"text":"password";$("npt").textContent=sh?"Hide":"Show"};
+  $("npsave").onclick=async()=>{
+    const a=$("np1").value,b=$("np2").value,e=$("nperr");e.textContent="";
+    if(a.length<6){e.textContent="Use at least 6 characters.";return}
+    if(a!==b){e.textContent="The two passwords are not the same.";return}
+    $("npsave").disabled=true;
+    const r=await SB.auth.updateUser({password:a});
+    if(r.error){e.textContent=r.error.message;$("npsave").disabled=false;return}
+    try{await SB.auth.signOut()}catch(x){}
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(x){}
+    $("auth").innerHTML='<b>Password changed ✔</b><p class="note">Please sign in with your new password.</p><button class="btn" id="npgo" type="button">Go to sign in</button>';
+    $("npgo").onclick=()=>location.reload();
+  };
+}
+$("forgot").onclick=async()=>{
+  const email=$("em").value.trim(),m=$("aerr");m.className="err";m.textContent="";
+  if(!email){m.textContent="Type your email in the box above first, then tap Forgot password.";return}
+  if(!navigator.onLine){m.textContent="No internet. Please try again when you have signal.";return}
+  const r=await SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(r.error&&/rate|limit|second|minute/i.test(r.error.message)){m.textContent="Please wait a minute, then try again.";return}
+  m.className="err okm";m.textContent="If that email has an account, we have sent a link to reset the password. Check your inbox and your spam folder.";
+};
+$("fresh").onclick=async()=>{
+  if(!confirm("This clears the saved login and saved data for this app on this phone, including interviews not yet sent. Continue?"))return;
+  try{await SB.auth.signOut()}catch(e){}
+  const own=(window.APP_MODE==="customer")?/^(nc_|nc-auth)/:/^(na_|sb-)/;
+  try{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));ks.forEach(k=>{if(own.test(k))localStorage.removeItem(k)})}catch(e){}
+  try{sessionStorage.clear()}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  location.reload();
+};
 
 // ---- digital receipts ----
 let userEmail="";
