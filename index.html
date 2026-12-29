@@ -269,7 +269,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v24 · staff app</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v25 · staff app</div>
 <script>
 (function(){
   const btn=document.getElementById("themebtn");if(!btn)return;
@@ -630,12 +630,30 @@ function evHtml(c){const ev=c.evidence;if(!ev||!ev.length)return"";
 async function loadThumbs(){document.querySelectorAll(".evimg").forEach(async im=>{if(im.getAttribute("src")||!im.dataset.path)return;
   const u=await signed(im.dataset.path);if(u){im.src=u;im.onclick=()=>openLb(u)}})}
 
-function plansHtml(r,approve,id){return (r.plans||[]).map((x,i)=>'<div class="plan'+(i===0?' top':'')+'"><b>'+esc(x.name)+'</b> <span class="pill">lapse risk: '+esc(x.lapse_risk)+'</span><br>'+esc(x.product)+'<br>Cover '+money(x.cover_ugx)+' · Premium '+money(x.premium_ugx)+' / '+esc(x.frequency)+' · about '+money(x.annual_cost_ugx)+' a year<div class="note">'+esc(x.fit)+' Trade-off: '+esc(x.tradeoff)+'</div>'+(approve?'<button class="btn" data-a="approved" data-i="'+i+'" data-id="'+esc(id)+'">Approve this plan</button>':'')+'</div>').join("")}
+// ---- every number on a plan is worked out by the app, never taken from the AI ----
+const YEAR_N={daily:365,weekly:52,monthly:12},UNIT_N={daily:"days",weekly:"weeks",monthly:"months"},UNIT_1={daily:"day",weekly:"week",monthly:"month"};
+const PER_DAYS={daily:1,weekly:7,monthly:365/12},INC_DAYS={day:1,week:7,month:365/12};
+const annualCost=x=>Math.round((Number(x.premium_ugx)||0)*(YEAR_N[x.frequency]||365));
+function planChecks(x,pr){
+  const f=x.frequency,prem=Number(x.premium_ugx)||0,out=[];
+  out.push("Yearly cost: "+money(prem)+" × "+(YEAR_N[f]||365)+" "+(UNIT_N[f]||"days")+" = <b>"+money(annualCost(x))+"</b>");
+  const inc=pr&&Number(pr.income)>0?Number(pr.income):0;
+  if(inc){
+    const perInc=inc/(INC_DAYS[pr.incomePer]||1)*(PER_DAYS[f]||1),share=prem/perInc*100;
+    out.push("That is <b>"+share.toFixed(1)+"%</b> of their income ("+money(Math.round(perInc))+" per "+(UNIT_1[f]||"day")+")"+(share>8?' <span class="warnl">· above the 8% guideline</span>':''));
+  }
+  const cp=pr&&Number(pr.canPay)>0?Number(pr.canPay)/(PER_DAYS[pr.payFreq]||1)*(PER_DAYS[f]||1):0;
+  if(cp&&prem>cp*1.001)out.push('<span class="warnl">More than the '+money(Math.round(cp))+' per '+(UNIT_1[f]||"day")+' they said they can pay</span>');
+  const cov=Number(x.cover_ugx)||0;
+  if(cov>0)out.push("Yearly premium is <b>"+(annualCost(x)/cov*100).toFixed(1)+"%</b> of the cover");
+  return out;
+}
+function plansHtml(r,approve,id,pr){return (r.plans||[]).map((x,i)=>'<div class="plan'+(i===0?' top':'')+'"><b>'+esc(x.name)+'</b> <span class="pill">lapse risk: '+esc(x.lapse_risk)+'</span><br>'+esc(x.product)+'<br>Cover '+money(x.cover_ugx)+' · Premium '+money(x.premium_ugx)+' / '+esc(x.frequency)+'<div class="note">'+planChecks(x,pr).join("<br>")+'</div><div class="note">'+esc(x.fit)+' Trade-off: '+esc(x.tradeoff)+'</div>'+(approve?'<button class="btn" data-a="approved" data-i="'+i+'" data-id="'+esc(id)+'">Approve this plan</button>':'')+'</div>').join("")}
 function outlookHtml(r){const o=r.outlook||{};return '<b>Market outlook</b><p class="note"><b>Inflation:</b> '+esc(o.inflation)+'<br><b>Economy:</b> '+esc(o.economy)+'<br><b>Pricing impact:</b> '+esc(o.pricing_note)+'<br><b>Retention assumption:</b> '+esc(o.retention_assumption)+'</p><div class="note">Outlook is from general knowledge, not live data. Verify before pricing.</div>'}
 
 function show(r){
   const el=$("res");el.classList.remove("hide");
-  el.innerHTML='<div class="note">Plan options for the underwriter</div><p>'+esc(r.summary)+'</p>'+plansHtml(r,false)+outlookHtml(r)
+  el.innerHTML='<div class="note">Plan options for the underwriter</div><p>'+esc(r.summary)+'</p>'+plansHtml(r,false,null,cur&&cur.profile)+outlookHtml(r)
    +((r.flags&&r.flags.length)?'<b>Flags</b><ul>'+r.flags.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'')
    +'<p><b>Say to customer:</b> '+esc(r.customer_message)+'</p><div class="note">Illustrative pricing. Not a policy until the underwriter approves.</div>'
    +'<button class="btn" id="send">Send to underwriter</button><button class="btn alt" id="again">New interview</button><div class="err" id="serr"></div>';
@@ -960,7 +978,7 @@ async function loadCases(){
   $("list").innerHTML=shown.map(c=>{const p=c.profile,r=c.rec||{};
     return '<div class="card"><div><b>'+esc(p.name)+'</b> · '+esc(p.work)+' <span class="pill '+esc(c.status)+'">'+esc(c.status)+(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?': '+esc(r.plans[c.chosen_plan].name):'')+'</span></div>'
     +'<div class="note">'+esc(p.location)+' · '+esc(p.phone)+' · income '+money(p.income)+'/'+esc(p.incomePer)+' · can pay '+money(p.canPay)+' '+esc(p.payFreq)+'</div>'
-    +'<p class="note">'+esc(r.summary)+'</p>'+evHtml(c)+plansHtml(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?{plans:[r.plans[c.chosen_plan]]}:r,uw&&c.status==="pending",c.id)+(uw&&c.status==="pending"?outlookHtml(r):'')
+    +'<p class="note">'+esc(r.summary)+'</p>'+evHtml(c)+plansHtml(c.status==="approved"&&r.plans&&r.plans[c.chosen_plan]?{plans:[r.plans[c.chosen_plan]]}:r,uw&&c.status==="pending",c.id,c.profile)+(uw&&c.status==="pending"?outlookHtml(r):'')
     +(uw&&c.status==="pending"?'<button class="btn alt" data-a="declined" data-id="'+esc(c.id)+'">Decline case</button>':'')+(c.status==="approved"?payHtml(c):'')+'</div>'}).join("");
   document.querySelectorAll("#list button[data-id]").forEach(b=>b.onclick=async()=>{
     const u={status:b.dataset.a,decided_at:new Date().toISOString()};
