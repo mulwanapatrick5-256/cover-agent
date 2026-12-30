@@ -173,6 +173,8 @@ body{background:var(--bg)}
 .cdec{margin-top:6px}
 .linkb{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;margin-top:8px;width:100%;padding:8px}
 .okm{color:var(--tx)!important}
+.actionb{border:2px solid var(--gold)!important;background:rgba(245,166,35,.12)}
+#ct2.alertb{color:var(--red);font-weight:800}
 </style>
 </head>
 <body>
@@ -190,9 +192,11 @@ body{background:var(--bg)}
   <b>Sign in</b>
   <label>Email</label><input id="em" type="email" autocomplete="email">
   <label>Password (6+ characters)</label><div class="wf"><input id="pw" type="password" autocomplete="current-password"><button class="eye" id="pwt" type="button" aria-label="Show or hide password">Show</button></div>
+  <div id="signupbox" class="hide"><label>Confirm password</label><input id="pw2" type="password" autocomplete="new-password"><div class="note">Use at least 8 characters. We will email you a link to confirm your address.</div></div>
   <button class="btn" id="login">Sign in</button>
   <button class="btn alt hide" id="gbtn">Continue with Google</button>
   <button class="btn alt sm" id="forgot" type="button">Forgot password?</button>
+  <button class="linkb hide" id="modebtn" type="button">New here? Create an account</button>
   <div class="err" id="aerr"></div>
   <button class="linkb" id="fresh" type="button">Start afresh on this phone</button>
 </div>
@@ -269,7 +273,7 @@ body{background:var(--bg)}
   <button class="btn alt" id="out">Sign out</button>
 </div>
 
-<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v25 · staff app</div>
+<div class="note" style="text-align:center;margin:16px 0 6px">NileActuary AI · v26 · staff app</div>
 <script>
 (function(){
   const btn=document.getElementById("themebtn");if(!btn)return;
@@ -367,6 +371,8 @@ $("risks").innerHTML=["Fire","Theft","Sickness","Accident","Stock loss","Bad wea
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>{tab(2);loadCases()};$("t3").onclick=async()=>{tab(3);await loadCases();loadClaims()};
 function tab(n){["v1","v2","v3"].forEach((v,k)=>$(v).classList.toggle("hide",n!==k+1));["t1","t2","t3"].forEach((t,k)=>$(t).classList.toggle("on",n===k+1))}
 
+const MODE=window.APP_MODE||"staff";
+const APPS={staff:{name:"the staff app",url:"https://mulwanapatrick5-256.github.io/cover-agent/index.html"},customer:{name:"the customer app",url:"https://mulwanapatrick5-256.github.io/nileactuary-cover/"},underwriter:{name:"the underwriter app",url:"https://mulwanapatrick5-256.github.io/nileactuary-underwriter/"}};
 let offlineMode=false,lockShown=false;
 function readStored(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k));if(v&&v.user)return v}}}catch(e){}return null}
 async function start(){
@@ -382,20 +388,20 @@ async function start(){
   if(prof&&prof.role)localStorage.setItem("na_role",prof.role);
   role=(prof&&prof.role)||localStorage.getItem("na_role")||"interviewer";
   userEmail=session.user.email;$("who").textContent=session.user.email+" · "+role;
-  const MODE=window.APP_MODE||"staff";
-  if((MODE==="customer"&&role!=="customer")||(MODE==="staff"&&role==="customer")){
-    const cust=role==="customer";
+  const okHere=(MODE==="customer"&&role==="customer")||(MODE==="underwriter"&&role==="underwriter")||(MODE==="staff"&&(role==="interviewer"||role==="underwriter"));
+  if(!okHere){
+    const target=role==="customer"?"customer":role==="underwriter"?"underwriter":"staff",RN={customer:"a customer",underwriter:"an underwriter",interviewer:"a staff"};
     $("app").classList.add("hide");$("authwrap").classList.remove("hide");$("auth").classList.remove("hide");
-    $("auth").innerHTML='<b>'+(cust?"This is the staff app":"This is the customer app")+'</b><p class="note">'+(cust?"You have a customer account. Please open the customer app to see your cover and make claims.":"You have a staff account. Please open the staff app.")+'</p><button class="btn" id="wrongopen" type="button">'+(cust?"Open the customer app":"Open the staff app")+'</button><button class="btn alt" id="wrongout" type="button">Sign out</button>';
-    $("wrongopen").onclick=()=>{location.href=cust?"customer.html":"index.html"};
+    $("auth").innerHTML='<b>This is '+APPS[MODE].name+'</b><p class="note">You have '+(RN[role]||"another")+' account. Please open '+APPS[target].name+'.</p><button class="btn" id="wrongopen" type="button">Open '+APPS[target].name+'</button><button class="btn alt" id="wrongout" type="button">Sign out</button>';
+    $("wrongopen").onclick=()=>{location.href=APPS[target].url};
     $("wrongout").onclick=async()=>{try{await SB.auth.signOut()}catch(e){}localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
     return;
   }
-  if(role==="underwriter"){$("t1").classList.add("hide");$("t3").classList.remove("hide");$("v1").classList.add("hide");tab(2)}
+  if(role==="underwriter"){$("t1").classList.add("hide");$("t3").classList.remove("hide");$("v1").classList.add("hide");tab(2);startUwPoll()}
   if(role==="customer"){
     ["stabs","v1","v2","v3","selftest","stout"].forEach(i=>$(i).classList.add("hide"));
     $("cv").classList.remove("hide");restoredOnce=true;formReady=true;
-    await loadCustomer();return;
+    startPolling();await loadCustomer();return;
   }
   if(!restoredOnce){restoredOnce=true;if(role!=="underwriter")restoreForm();formReady=true}
   renderDrafts();syncDrafts();
@@ -406,10 +412,29 @@ async function doAuth(signup){
   const email=$("em").value.trim(),password=$("pw").value;
   if(!navigator.onLine){$("aerr").textContent="No internet. The first sign-in on a phone needs internet. After that, the app works offline.";return}
   const {error}=signup?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
-  if(error){$("aerr").textContent=error.message;return}
+  if(error){$("aerr").textContent=/not confirmed/i.test(error.message)?"Please confirm your email first. Open the link we sent you, then sign in.":/invalid login/i.test(error.message)?"The email or password is not right. Check them, tap Show to see what you typed, or use Forgot password.":error.message;return}
   lockShown=true;start();
 }
-$("login").onclick=()=>doAuth(false);
+let signupMode=false;
+async function doSignup(){
+  const m=$("aerr");m.className="err";m.textContent="";
+  const email=$("em").value.trim(),p1=$("pw").value,p2=$("pw2").value;
+  if(!/^\S+@\S+\.\S+$/.test(email)){m.textContent="Please type a valid email address.";return}
+  if(p1.length<8){m.textContent="Your password needs at least 8 characters.";return}
+  if(p1!==p2){m.textContent="The two passwords are not the same.";return}
+  if(!navigator.onLine){m.textContent="No internet. Please try again when you have signal.";return}
+  $("login").disabled=true;
+  const r=await SB.auth.signUp({email,password:p1,options:{emailRedirectTo:location.origin+location.pathname}});
+  $("login").disabled=false;
+  if(r.error){m.textContent=/not allowed|disabled|signups/i.test(r.error.message)?"Creating accounts is not switched on yet. Please ask the insurer.":r.error.message;return}
+  if(r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0){m.textContent="This email already has an account. Tap “I already have an account”, then sign in or use Forgot password.";return}
+  if(r.data&&r.data.session){lockShown=true;start();return}
+  m.className="err okm";m.textContent="Almost done. We sent a confirmation link to "+email+". Open it, then come back here and sign in.";
+}
+function setMode(on){signupMode=on;$("signupbox").classList.toggle("hide",!on);$("login").textContent=on?"Create my account":"Sign in";$("modebtn").textContent=on?"I already have an account":"New here? Create an account";$("forgot").classList.toggle("hide",on);$("aerr").className="err";$("aerr").textContent="";$("pw").setAttribute("autocomplete",on?"new-password":"current-password")}
+if(MODE==="customer")$("modebtn").classList.remove("hide");
+$("modebtn").onclick=()=>setMode(!signupMode);
+$("login").onclick=()=>signupMode?doSignup():doAuth(false);
 $("pwt").onclick=()=>{const i=$("pw"),sh=i.type==="password";i.type=sh?"text":"password";$("pwt").textContent=sh?"Hide":"Show"};
 $("out").onclick=async()=>{await SB.auth.signOut();localStorage.removeItem("na_lock");localStorage.removeItem("na_role");location.reload()};
 
@@ -732,24 +757,109 @@ function coverCard(c){
    +'<div class="pay"><b>Your payments</b>'+hist+'</div></div>';
 }
 function renderCover(){
-  $("cv1").innerHTML=cases.map(coverCard).join("")||'<div class="card note">No policy yet. Your agent will set this up with you.</div>';
+  $("cv1").innerHTML=cases.map(coverCard).join("")||'<div class="card note">We could not find a policy for <b>'+esc(userEmail)+'</b> yet. Ask your agent to register this exact email address, and make sure your plan has been approved.</div>';
   document.querySelectorAll(".rv").forEach(b=>b.onclick=()=>{const c=cases.find(x=>x.id===b.dataset.c),pay=pays.find(x=>x.id===b.dataset.p);if(c&&pay)showReceipt(c,pay)});
   const ap=cases.filter(c=>c.status==="approved"),sel=$("clcase"),keep=sel.value;
   sel.innerHTML=ap.map(c=>{const i=payInfo(c);return '<option value="'+esc(c.id)+'">'+esc(i?i.pl.name+" · "+i.pl.product:"Policy")+'</option>'}).join("")||'<option value="">No approved policy yet</option>';
   if(keep)sel.value=keep;
 }
+let rph={},rpd={},claimSig="",custTimer=null,uwTimer=null;
+function renderRpt(id){
+  const el=$("rpt-"+id);if(!el)return;
+  el.innerHTML=(rph[id]||[]).map((x,n)=>'<div class="cth"><img src="'+x.url+'" alt=""><button type="button" data-n="'+n+'">✕</button></div>').join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=rph[id].splice(+b.dataset.n,1)[0];if(x)URL.revokeObjectURL(x.url);renderRpt(id)});
+}
+async function addRp(id,files){
+  rph[id]=rph[id]||[];
+  for(const f of files){if(rph[id].length>=5)break;try{const blob=await shrink(f);rph[id].push({blob,url:URL.createObjectURL(blob)})}catch(e){}}
+  renderRpt(id);
+}
+function pickRp(id,cam){
+  const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
+  if(cam)inp.setAttribute("capture","environment");else inp.multiple=true;
+  inp.onchange=()=>addRp(id,[...inp.files]);inp.click();
+}
+async function sendReply(id){
+  const cl=myClaims.find(x=>x.id===id),err=$("rpe-"+id),btn=document.querySelector('.rpsend[data-id="'+id+'"]');
+  const text=($("rp-"+id).value||"").trim(),list=rph[id]||[];err.textContent="";
+  if(!text&&!list.length){err.textContent="Please write a short reply or add a photo.";return}
+  if(!navigator.onLine){err.textContent="No internet. Please try again when you have signal.";return}
+  btn.disabled=true;btn.textContent="Sending…";
+  try{
+    const {data:{session}}=await SB.auth.getSession(),uid=session.user.id;
+    const c=cases.find(x=>x.id===cl.case_id),i=c&&payInfo(c);
+    const items=((cl.ai_analysis&&cl.ai_analysis.items)||[]).slice(),files=(cl.files||[]).slice();
+    for(let n=0;n<list.length;n++){
+      let ai=null;
+      try{
+        const b64=await toB64(list[n].blob);
+        const {data,error}=await SB.functions.invoke("recommend-",{body:{mode:"photo",kind:cl.kind==="health"?"document":cl.kind==="accident"?"vehicle":"other",image:b64,declared:{claim_type:cl.kind,description:cl.description,reply:text,policy:i?i.pl.name:""}}});
+        if(!error&&data&&data.result)ai=data.result;
+      }catch(e){}
+      const path=uid+"/"+cl.id+"/r"+Date.now()+"_"+n+".jpg";
+      const up=await SB.storage.from("claim-files").upload(path,list[n].blob,{contentType:"image/jpeg"});
+      if(up.error)throw up.error;
+      files.push(path);items.push({path,ai});
+    }
+    let overall=(cl.ai_analysis&&cl.ai_analysis.overall)||null;
+    try{
+      const {data,error}=await SB.functions.invoke("recommend-",{body:{mode:"claim",kind:cl.kind,description:(cl.description||"")+(text?" | Customer reply to the claims team: "+text:""),policy:i?{plan:i.pl.name,product:i.pl.product,cover_ugx:i.pl.cover_ugx}:{},findings:items.map(x=>x.ai).filter(Boolean)}});
+      if(!error&&data&&data.result)overall=data.result;
+    }catch(e){}
+    const r=await SB.from("claims").update({files,customer_reply:text||null,replied_at:new Date().toISOString(),status:"submitted",ai_analysis:{items,overall}}).eq("id",id);
+    if(r.error)throw r.error;
+    (rph[id]||[]).forEach(x=>URL.revokeObjectURL(x.url));delete rph[id];delete rpd[id];
+    await loadCustomer();alert("Thank you. Your reply was sent to the claims team.");
+  }catch(e){err.textContent="Could not send: "+(e.message||e);btn.disabled=false;btn.textContent="Send to the claims team"}
+}
 function renderMyClaims(){
   $("clmine").innerHTML=myClaims.length?'<div class="note" style="margin:6px 2px"><b>Your claims</b></div>'+myClaims.map(cl=>{
-    const c=cases.find(x=>x.id===cl.case_id),i=c&&payInfo(c);
-    return '<div class="card"><div><b>'+esc(KC[cl.kind]||cl.kind)+'</b> <span class="pill">'+esc(CST[cl.status]||cl.status)+'</span></div><div class="note">'+esc(fdate(cl.created_at))+(i?' · '+esc(i.pl.name):'')+'</div><p class="note">'+esc(cl.description||"")+'</p>'+(cl.decision_note?'<div class="note"><b>Message from the claims team:</b> '+esc(cl.decision_note)+'</div>':'')+'</div>';
+    const c=cases.find(x=>x.id===cl.case_id),i=c&&payInfo(c),needs=cl.status==="needs_info",id=esc(cl.id);
+    return '<div class="card'+(needs?' actionb':'')+'"><div><b>'+esc(KC[cl.kind]||cl.kind)+'</b> <span class="pill">'+esc(CST[cl.status]||cl.status)+'</span></div><div class="note">'+esc(fdate(cl.created_at))+(i?' · '+esc(i.pl.name):'')+'</div><p class="note">'+esc(cl.description||"")+'</p>'
+     +(cl.decision_note?'<div class="note"><b>Message from the claims team:</b> '+esc(cl.decision_note)+'</div>':'')
+     +(needs?'<div class="pay"><b>Action needed: the claims team asks for more</b><label>Your reply</label><textarea id="rp-'+id+'" rows="3">'+esc(rpd[cl.id]||"")+'</textarea><div class="row"><button class="btn alt sm rpcam" data-id="'+id+'" type="button">Take photo</button><button class="btn alt sm rpup" data-id="'+id+'" type="button">Upload</button></div><div class="cthumbs" id="rpt-'+id+'"></div><button class="btn rpsend" data-id="'+id+'" type="button">Send to the claims team</button><div class="err" id="rpe-'+id+'"></div></div>':'')
+     +'</div>';
   }).join(""):'<div class="note" style="margin:6px 2px">No claims yet.</div>';
+  myClaims.filter(c=>c.status==="needs_info").forEach(cl=>{
+    const ta=$("rp-"+cl.id);if(ta)ta.oninput=()=>{rpd[cl.id]=ta.value};renderRpt(cl.id);
+  });
+  document.querySelectorAll(".rpcam").forEach(b=>b.onclick=()=>pickRp(b.dataset.id,true));
+  document.querySelectorAll(".rpup").forEach(b=>b.onclick=()=>pickRp(b.dataset.id,false));
+  document.querySelectorAll(".rpsend").forEach(b=>b.onclick=()=>sendReply(b.dataset.id));
 }
-async function loadCustomer(){
+function updateClaimBadge(){
+  const n=myClaims.filter(c=>c.status==="needs_info").length;
+  $("ct2").textContent="Claims"+(n?" ("+n+")":"");$("ct2").classList.toggle("alertb",n>0);
+  const old=$("cv1").querySelector(".claimalert");if(old)old.remove();
+  if(n){
+    const d=document.createElement("div");d.className="card actionb claimalert";
+    d.innerHTML='<b>Action needed on your claim</b><p class="note">The claims team needs more information from you. Please send it so they can keep going.</p><button class="btn" id="gotoclaims" type="button">Reply now</button>';
+    $("cv1").insertBefore(d,$("cv1").firstChild);$("gotoclaims").onclick=()=>ctab(2);
+  }
+}
+async function loadCustomer(silent){
+  let changed=true;
   try{
     const [c,p,cl]=await Promise.all([SB.from("cases").select("*").order("created_at",{ascending:false}),SB.from("payments").select("*").order("paid_on",{ascending:false}),SB.from("claims").select("*").order("created_at",{ascending:false})]);
-    cases=c.data||[];pays=p.data||[];myClaims=cl.data||[];
+    const nc=cl.data||[],sig=JSON.stringify(nc.map(x=>[x.id,x.status,x.decision_note,(x.files||[]).length]));
+    changed=sig!==claimSig;
+    const hadNeeds=myClaims.some(x=>x.status==="needs_info");
+    cases=c.data||[];pays=p.data||[];myClaims=nc;claimSig=sig;
+    if(silent&&changed&&!hadNeeds&&nc.some(x=>x.status==="needs_info")&&navigator.vibrate)navigator.vibrate([200,100,200]);
   }catch(e){}
-  renderCover();renderMyClaims();
+  renderCover();
+  if(!silent||changed)renderMyClaims();
+  updateClaimBadge();
+}
+function startPolling(){
+  if(custTimer)return;
+  custTimer=setInterval(()=>{if(!document.hidden&&navigator.onLine)loadCustomer(true)},45000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&role==="customer")loadCustomer(true)});
+}
+function startUwPoll(){
+  if(uwTimer)return;
+  const tick=async()=>{if(document.hidden||!navigator.onLine)return;try{const r=await SB.from("claims").select("id,status");$("t3").textContent="Claims ("+(r.data||[]).filter(c=>c.status==="submitted").length+" new)"}catch(e){}};
+  uwTimer=setInterval(tick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 }
 function ctab(n){$("cv1").classList.toggle("hide",n!==1);$("cv2").classList.toggle("hide",n!==2);$("ct1").classList.toggle("on",n===1);$("ct2").classList.toggle("on",n===2)}
 $("ct1").onclick=()=>ctab(1);$("ct2").onclick=()=>ctab(2);
@@ -804,9 +914,9 @@ $("clsend").onclick=async()=>{
 function claimCard(cl){
   const c=cases.find(x=>x.id===cl.case_id)||{},p=c.profile||{},i=c.id?payInfo(c):null,a=cl.ai_analysis||{},o=a.overall||{};
   const open=["submitted","in_review","needs_info"].includes(cl.status);
-  return '<div class="card"><div><b>'+esc(p.name||"Customer")+'</b> · '+esc(KC[cl.kind]||cl.kind)+' <span class="pill">'+esc(CST[cl.status]||cl.status)+'</span></div>'
+  return '<div class="card"><div><b>'+esc(p.name||"Customer")+'</b> · '+esc(KC[cl.kind]||cl.kind)+' <span class="pill">'+esc(CST[cl.status]||cl.status)+'</span>'+(cl.replied_at&&cl.status==="submitted"?' <span class="pill st-atrisk">Customer replied</span>':'')+'</div>'
    +'<div class="note">'+esc(p.phone||"")+(i?' · '+esc(i.pl.name)+' · cover '+money(i.pl.cover_ugx)+' · '+STL[i.st]:'')+' · '+esc(fdate(cl.created_at))+'</div>'
-   +'<p>'+esc(cl.description||"(no description)")+'</p>'
+   +'<p>'+esc(cl.description||"(no description)")+'</p>'+(cl.customer_reply?'<div class="note"><b>Customer replied'+(cl.replied_at?' ('+esc(fdate(cl.replied_at))+')':'')+':</b> '+esc(cl.customer_reply)+'</div>':'')
    +'<div class="cthumbs">'+(cl.files||[]).map(f=>'<img class="climg" data-path="'+esc(f)+'" alt="">').join("")+'</div>'
    +(o.summary?'<div class="pay"><b>AI first look (preliminary)</b><div class="note">'+esc(o.summary)+'</div>'
      +(o.possible_causes&&o.possible_causes.length?'<div class="note"><b>Possible causes:</b> '+o.possible_causes.map(x=>esc(x.cause)+' ('+esc(x.likelihood)+')').join("; ")+'</div>':'')
@@ -876,7 +986,7 @@ $("forgot").onclick=async()=>{
 $("fresh").onclick=async()=>{
   if(!confirm("This clears the saved login and saved data for this app on this phone, including interviews not yet sent. Continue?"))return;
   try{await SB.auth.signOut()}catch(e){}
-  const own=(window.APP_MODE==="customer")?/^(nc_|nc-auth)/:/^(na_|sb-)/;
+  const own=MODE==="customer"?/^(nc_|nc-auth)/:MODE==="underwriter"?/^(nu_|nu-auth)/:/^(na_|sb-)/;
   try{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));ks.forEach(k=>{if(own.test(k))localStorage.removeItem(k)})}catch(e){}
   try{sessionStorage.clear()}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
